@@ -2,11 +2,7 @@ import './styles.css';
 import { openStore } from './store.js';
 import { chooseRole } from './ui/role.js';
 import { mountBooth } from './ui/booth.js';
-import { h } from './ui/dom.js';
-
-function mountCounting(root) {
-  root.replaceChildren(h('main', { class: 'screen' }, h('p', {}, 'Counting station — coming soon')));
-}
+import { mountCounting } from './ui/counting.js';
 
 async function start() {
   const root = document.getElementById('app');
@@ -17,7 +13,7 @@ async function start() {
     await store.put('role', role);
   }
   if (role === 'booth') await mountBooth(root, store);
-  else mountCounting(root, store);
+  else await mountCounting(root, store);
 }
 
 start().catch((err) => {

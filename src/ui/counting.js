@@ -1,0 +1,199 @@
+// Counting station controller: loads the election, collects booth results, shows live results.
+// The tally (and expected session codes) are persisted after every change.
+
+import { h } from './dom.js';
+import { configLoader } from './config-loader.js';
+import { addForm } from './counting-screens/add.js';
+import { boothList, resultsView } from './counting-screens/results.js';
+import { parseConfig, configId } from '../config.js';
+import { newTally, addResult, resolveFlag, finalResults, CountError } from '../counting-logic.js';
+import { decodeResult, verifyResult, ResultError } from '../result.js';
+
+const SESSION_RE = /^[A-Za-z2-9]{3}-?[A-Za-z2-9]{3}$/;
+const INT_RE = /^\d+$/;
+const key = (booth, unit) => `${booth}-${unit}`;
+
+const COUNT_MESSAGES = {
+  'wrong-election': 'This result is from a different election. Check the config ID matches the booth.',
+  duplicate: (r) => `Booth ${r.booth} unit ${r.unit} has already been added.`,
+  'bad-counts': "The numbers in this result are not valid (booth number, or votes don't add up to ballots cast).",
+};
+const RESULT_MESSAGES = {
+  format: "That code isn't an EVM result. Try again, or type the numbers instead.",
+  checksum: 'The scanned code is damaged (checksum mismatch). Scan again, or type the numbers instead.',
+  'not-closed': 'That booth has not been closed yet.',
+};
+const SESSION_MESSAGE = "Enter the session code the agents recorded for this unit (like K7P-42Q) before adding it.";
+
+export async function mountCounting(root, store) {
+  const ui = { config: null, id: null, tally: null, expected: {}, pending: null };
+
+  const message = h('div', { class: 'notice', role: 'status', testid: 'add-message' });
+  const flags = h('div', { class: 'flags' });
+  const listBox = h('div');
+  const resultsBox = h('div');
+  const workArea = h('div', { class: 'work', hidden: true });
+  let form = null;
+
+  const loader = configLoader({
+    onCleared: () => {},
+    onLoaded: async (config, id, raw) => {
+      if (ui.id !== id) {
+        ui.tally = newTally(config, id);
+        ui.expected = {};
+        await persist();
+      }
+      ui.config = config;
+      ui.id = id;
+      await store.put('counting-config', raw);
+      showWork();
+    },
+  });
+
+  const persist = async () => {
+    await store.put('tally', ui.tally);
+    await store.put('expected-sessions', ui.expected);
+  };
+
+  function say(text, ...extra) {
+    message.replaceChildren(text, ...extra);
+  }
+
+  function showWork() {
+    form?.stopScan();
+    form = addForm(ui.config, { say, submit, submitManual, submitScanned });
+    workArea.replaceChildren(
+      form.root, message, flags,
+      h('h2', {}, 'Booths added'), listBox,
+      resultsBox,
+    );
+    workArea.hidden = false;
+    refresh();
+  }
+
+  function refresh() {
+    const { tally, config } = ui;
+    listBox.replaceChildren(boothList(tally));
+    resultsBox.replaceChildren(resultsView(finalResults(tally, config), tally.entries.some((e) => e.status === 'counted')));
+    flags.replaceChildren(...tally.entries.filter((e) => e.status === 'flagged').map((e) => h('div', { class: 'card flag' },
+      h('p', {}, `Booth ${e.booth} unit ${e.unit} is flagged: session code ${e.sessionCode}.`),
+      h('button', { class: 'btn primary', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
+      h('button', { class: 'btn danger', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, 'Reject'),
+    )));
+  }
+
+  async function resolve(e, accept) {
+    ui.tally = resolveFlag(ui.tally, e.booth, e.unit, accept);
+    await persist();
+    say(accept ? `Booth ${e.booth} unit ${e.unit} accepted and counted.` : `Booth ${e.booth} unit ${e.unit} rejected and removed.`);
+    refresh();
+  }
+
+  // Remember the expected code typed for the typed booth/unit, if all three are valid.
+  async function rememberExpected({ booth, unit, expected }) {
+    const code = expected.trim();
+    if (INT_RE.test(booth.trim()) && INT_RE.test(unit.trim()) && SESSION_RE.test(code)) {
+      ui.expected[key(Number(booth), Number(unit))] = code.toUpperCase();
+      await persist();
+    }
+  }
+
+  async function submit(result, pendingConfirm = false) {
+    const expectedSessionCode = ui.expected[key(result.booth, result.unit)];
+    if (!expectedSessionCode) {
+      say(SESSION_MESSAGE);
+      return;
+    }
+    ui.pending = null;
+    let out;
+    try {
+      out = addResult(ui.tally, ui.config, result, { expectedSessionCode, confirmExtraUnit: pendingConfirm });
+    } catch (err) {
+      if (!(err instanceof CountError)) throw err;
+      const m = COUNT_MESSAGES[err.code];
+      say(typeof m === 'function' ? m(result) : m ?? 'This result could not be added.');
+      return;
+    }
+    if (out.outcome === 'needs-confirmation') {
+      ui.pending = result;
+      say(`Booth ${result.booth} already has a unit. Add this as an extra unit?`,
+        h('button', { class: 'btn', type: 'button', testid: 'confirm-extra', onclick: () => submit(ui.pending, true) }, 'Add as extra unit'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => { ui.pending = null; say('Not added.'); } }, 'Cancel'));
+      return;
+    }
+    ui.tally = out.tally;
+    await persist();
+    if (out.outcome === 'flagged') {
+      say("Session code doesn't match what agents recorded: possible reset. Resolve in front of agents.");
+    } else {
+      say(`Added booth ${result.booth} unit ${result.unit}.`);
+    }
+    form.clearManual();
+    refresh();
+  }
+
+  async function submitScanned(text, header) {
+    try {
+      await rememberExpected(header);
+      await submit(await decodeResult(text));
+    } catch (err) {
+      if (!(err instanceof ResultError)) throw err;
+      say(RESULT_MESSAGES[err.code] ?? RESULT_MESSAGES.format);
+    }
+  }
+
+  async function submitManual(f) {
+    const code = f.expected.trim();
+    if (!SESSION_RE.test(code)) {
+      say(SESSION_MESSAGE);
+      return;
+    }
+    const nums = [f.booth, f.unit, f.ballots, ...Object.values(f.counts)].map((s) => s.trim());
+    if (nums.some((s) => !INT_RE.test(s))) {
+      say('Fill in every number (booth, unit, ballots and each count) using digits only.');
+      return;
+    }
+    await rememberExpected(f);
+    const counts = {};
+    for (const post of ui.config.posts) {
+      counts[post.id] = {};
+      for (const c of post.candidates) counts[post.id][c.id] = Number(f.counts[`${post.id}\u0000${c.id}`].trim());
+    }
+    const result = {
+      v: 1, configId: ui.id, booth: Number(f.booth), unit: Number(f.unit),
+      sessionCode: f.session.trim(), ballotsCast: Number(f.ballots), counts,
+      checksum: f.checksum.trim().toUpperCase(),
+    };
+    if (!(await verifyResult(result))) {
+      say("Numbers don't match the checksum. Re-check what you typed.");
+      return;
+    }
+    await submit(result);
+  }
+
+  root.replaceChildren(
+    h('main', { class: 'screen counting' },
+      h('h1', {}, 'Counting station'),
+      h('div', { class: 'no-print' }, h('p', {}, 'Load the election file.'), ...loader.nodes),
+      workArea,
+    ),
+  );
+
+  // Restore a saved session.
+  const raw = await store.get('counting-config');
+  if (raw) {
+    try {
+      const config = parseConfig(raw);
+      const id = await configId(config);
+      const saved = await store.get('tally');
+      ui.config = config;
+      ui.id = id;
+      ui.tally = saved && saved.configId === id ? saved : newTally(config, id);
+      ui.expected = (await store.get('expected-sessions')) ?? {};
+      loader.showConfig(config, id);
+      showWork();
+    } catch {
+      // Saved election file unreadable: start from the load screen.
+    }
+  }
+}

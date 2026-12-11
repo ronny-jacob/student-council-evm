@@ -1,5 +1,5 @@
 import { h } from '../dom.js';
-import { parseConfig, configId } from '../../config.js';
+import { configLoader } from '../config-loader.js';
 
 const PIN_RE = /^\d{4,6}$/;
 
@@ -7,10 +7,6 @@ export function setupScreen(ctx) {
   const { service, ui, go } = ctx;
   let config = null;
 
-  const file = h('input', { type: 'file', accept: '.json,application/json', testid: 'config-file', id: 'cfg-file' });
-  const text = h('textarea', { testid: 'config-text', rows: 6, 'aria-label': 'Or paste the election file here' });
-  const error = h('p', { class: 'error', role: 'alert', testid: 'config-error' });
-  const summary = h('div', { class: 'card', testid: 'config-summary' });
   const unlockPin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, testid: 'unlock-pin', id: 'unlock-pin' });
   const closePin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, testid: 'close-pin', id: 'close-pin' });
   const pinError = h('p', { class: 'error', role: 'alert', testid: 'setup-error' });
@@ -22,27 +18,11 @@ export function setupScreen(ctx) {
     pinError, doSetup,
   );
 
-  async function load() {
-    error.textContent = '';
-    pinSection.hidden = true;
-    summary.replaceChildren();
-    try {
-      let raw = text.value.trim();
-      if (!raw && file.files[0]) raw = await file.files[0].text();
-      if (!raw) throw new Error('Choose the election file or paste its text first.');
-      config = parseConfig(raw);
-      const id = await configId(config);
-      summary.replaceChildren(
-        h('p', {}, 'Election: ', h('strong', { testid: 'election-name' }, config.electionName)),
-        h('p', {}, 'Config ID: ', h('strong', { testid: 'config-id' }, id)),
-        h('p', {}, 'Check that this ID matches the one given by the returning officer.'),
-      );
-      pinSection.hidden = false;
-    } catch (err) {
-      config = null;
-      error.textContent = err.message;
-    }
-  }
+  const loader = configLoader({
+    extraSummary: ['Check that this ID matches the one given by the returning officer.'],
+    onCleared: () => { config = null; pinSection.hidden = true; },
+    onLoaded: (cfg) => { config = cfg; pinSection.hidden = false; },
+  });
 
   async function submit() {
     pinError.textContent = '';
@@ -67,10 +47,7 @@ export function setupScreen(ctx) {
   return h('main', { class: 'screen' },
     h('h1', {}, 'Booth setup'),
     h('p', {}, 'Load the election file.'),
-    file,
-    text,
-    h('button', { class: 'btn', type: 'button', testid: 'load-config', onclick: load }, 'Load election'),
-    error, summary, pinSection,
+    ...loader.nodes, pinSection,
   );
 }
 

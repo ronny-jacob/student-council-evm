@@ -54,3 +54,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 [hidden] { display: none !important; }
 .pin-box, .recovery-box { display: flex; flex-direction: column; gap: 12px; align-items: center; width: 100%; }
 .recovery-box input { text-transform: uppercase; letter-spacing: 0.15em; text-align: center; font-size: 1.5rem; max-width: 360px; }
+.counting { max-width: 960px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row .btn { flex: 1; }
+.count-row { display: flex; flex-direction: column; gap: 4px; font-weight: 400; }
+.notice:empty { display: none; }
+.tie { background: var(--danger); color: #fff; font-weight: 800; padding: 12px; border-radius: 8px; }
+tr.winner td { background: #d9f2e3; font-weight: 800; }
+@media print {
+  .no-print, .btn, input, textarea, video, .flags { display: none !important; }
+  .screen { max-width: none; }
+}
