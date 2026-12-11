@@ -61,7 +61,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .notice:empty { display: none; }
 .tie { background: var(--danger); color: #fff; font-weight: 800; padding: 12px; border-radius: 8px; }
 tr.winner td { background: #d9f2e3; font-weight: 800; }
+.check { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.check input { width: 32px; height: 32px; min-height: 0; flex: none; margin: 0; }
+.help { color: var(--muted); font-size: 0.95rem; }
+.invalid { background: var(--danger); color: #fff; font-size: 3rem; font-weight: 900; letter-spacing: 0.2em; text-align: center; padding: 16px; border-radius: 8px; }
+.missing { border-color: var(--danger); }
+.print-only { display: none; }
+.signatures { display: grid; gap: 40px; margin-top: 32px; }
+.signature { border-top: 2px solid var(--line); padding-top: 4px; }
 @media print {
   .no-print, .btn, input, textarea, video, .flags { display: none !important; }
+  .print-only { display: block !important; }
   .screen { max-width: none; }
 }

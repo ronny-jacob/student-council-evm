@@ -7,7 +7,7 @@ export function chooseRole(root) {
     root.replaceChildren(
       h('main', { class: 'screen' },
         h('h1', {}, 'What is this device?'),
-        h('p', {}, 'Choose once. Ask the returning officer if unsure.'),
+        h('p', {}, 'Ask the returning officer if unsure.'),
         h('button', { class: 'btn big', type: 'button', testid: 'role-booth', onclick: pick('booth') }, 'Booth unit'),
         h('button', { class: 'btn big', type: 'button', testid: 'role-counting', onclick: pick('counting') }, 'Counting station'),
       ),

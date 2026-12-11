@@ -33,6 +33,8 @@ test('full booth day', async ({ page }) => {
   await expect(tid(page, 'recovery-code')).toBeVisible();
   expect((await tid(page, 'recovery-code').innerText()).trim().length).toBeGreaterThan(5);
   await expect(page.getByText('It will not be shown again.')).toBeVisible();
+  await expect(tid(page, 'recovery-done')).toBeDisabled();
+  await tid(page, 'recovery-ack').check();
   await tid(page, 'recovery-done').click();
 
   // mock poll: one vote for President B
@@ -134,6 +136,9 @@ test('full booth day', async ({ page }) => {
   await expect(tid(page, 'result-qr')).toBeVisible();
   await expect(tid(page, 'manual-numbers')).toBeVisible();
   await expect(tid(page, 'manual-numbers')).toContainText('Checksum');
+  const cid = (await tid(page, 'closed-config-id').innerText()).trim();
+  expect(cid).toMatch(/^[0-9A-F]{6}$/);
+  await expect(tid(page, 'manual-numbers')).toContainText(`Config ID: ${cid}`);
 });
 
 test('recovery code works where the close PIN does', async ({ page }) => {
@@ -146,6 +151,7 @@ test('recovery code works where the close PIN does', async ({ page }) => {
   await tid(page, 'do-setup').click();
   const recovery = (await tid(page, 'recovery-code').innerText()).trim();
   expect(recovery).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await tid(page, 'recovery-ack').check();
   await tid(page, 'recovery-done').click();
 
   // seal with the recovery code (lower case, no dash: input is normalised to upper case)
@@ -172,4 +178,198 @@ test('recovery code works where the close PIN does', async ({ page }) => {
   await tid(page, 'confirm-close').click();
   await expect(page.getByText('Poll closed. This cannot be reopened.')).toBeVisible();
   await expect(tid(page, 'result-qr')).toBeVisible();
+});
+
+// Role + setup + recovery, ends on the mock screen. Returns the recovery code.
+async function setupBooth(page) {
+  await page.goto('/');
+  await tid(page, 'role-booth').click();
+  await tid(page, 'config-text').fill(fixture);
+  await tid(page, 'load-config').click();
+  await tid(page, 'unlock-pin').fill('1234');
+  await tid(page, 'close-pin').fill('9876');
+  await tid(page, 'do-setup').click();
+  const recovery = (await tid(page, 'recovery-code').innerText()).trim();
+  await tid(page, 'recovery-ack').check();
+  await tid(page, 'recovery-done').click();
+  await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible();
+  return recovery;
+}
+
+async function sealBooth(page) {
+  await tid(page, 'seal').click();
+  await tid(page, 'seal-next').click();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'session-code')).toBeVisible();
+}
+
+async function eraseDevice(page, pin = '9876') {
+  await tid(page, 'erase-device').click();
+  await enterPin(page, pin);
+  await expect(tid(page, 'erase-confirm')).toBeDisabled();
+  await tid(page, 'erase-text').fill('erase');
+  await tid(page, 'erase-confirm').click();
+}
+
+test('erase from the mock poll returns to the role screen', async ({ page }) => {
+  await setupBooth(page);
+  await tid(page, 'erase-device').click();
+  await enterPin(page, '1111');
+  await expect(page.getByText('Wrong PIN')).toBeVisible();
+  await enterPin(page, '9876');
+  await tid(page, 'erase-text').fill('NOPE');
+  await expect(tid(page, 'erase-confirm')).toBeDisabled();
+  await tid(page, 'erase-back').click();
+  await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible();
+  await eraseDevice(page);
+  await expect(tid(page, 'role-counting')).toBeVisible();
+  await page.reload();
+  await expect(tid(page, 'role-counting')).toBeVisible();
+  await tid(page, 'role-counting').click();
+  await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
+});
+
+test('after the dry run a closed booth can be erased and set up fresh', async ({ page }) => {
+  const recovery = await setupBooth(page);
+  await sealBooth(page);
+  await expect(tid(page, 'erase-device')).toHaveCount(0); // never while sealed
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await fillBallot(page);
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'ballots-cast')).toHaveText('1', { timeout: 10_000 });
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  await tid(page, 'close-poll').click();
+  await tid(page, 'confirm-close').click();
+  await expect(page.getByText('Poll closed. This cannot be reopened.')).toBeVisible();
+  // erase with the recovery code
+  await tid(page, 'erase-device').click();
+  await tid(page, 'use-recovery').click();
+  await tid(page, 'recovery-input').fill(recovery);
+  await tid(page, 'recovery-submit').click();
+  await tid(page, 'erase-text').fill('ERASE');
+  await tid(page, 'erase-confirm').click();
+  await expect(tid(page, 'role-booth')).toBeVisible();
+  await tid(page, 'role-booth').click();
+  await expect(page.getByRole('heading', { name: 'Booth setup' })).toBeVisible();
+  await tid(page, 'config-text').fill(fixture);
+  await tid(page, 'load-config').click();
+  await tid(page, 'unlock-pin').fill('2222');
+  await tid(page, 'close-pin').fill('3333');
+  await tid(page, 'do-setup').click();
+  await tid(page, 'recovery-ack').check();
+  await tid(page, 'recovery-done').click();
+  await tid(page, 'show-mock-tally').click();
+  await enterPin(page, '3333');
+  await expect(tid(page, 'tally-count-pres1')).toHaveText('0');
+});
+
+test('a booth that is not set up can change role', async ({ page }) => {
+  await page.goto('/');
+  await tid(page, 'role-booth').click();
+  await tid(page, 'change-role').click();
+  await tid(page, 'role-counting').click();
+  await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
+});
+
+test('PIN lockout survives a reload', async ({ page }) => {
+  await setupBooth(page);
+  await tid(page, 'officer-unlock').click();
+  for (let i = 0; i < 5; i++) {
+    await enterPin(page, '1111');
+    await expect(tid(page, 'pin-error')).toBeVisible();
+    await page.waitForTimeout(300); // let each check finish before the next entry
+  }
+  await enterPin(page, '1234');
+  await expect(tid(page, 'pin-error')).toContainText('Too many wrong PINs');
+  await page.reload();
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await expect(tid(page, 'pin-error')).toContainText('Too many wrong PINs');
+  await expect(tid(page, 'candidate-pres1')).toHaveCount(0);
+});
+
+test('officer menu times out after 60 s and on hiding the page', async ({ page }) => {
+  await page.clock.install();
+  await setupBooth(page);
+  await sealBooth(page);
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'close-poll')).toBeVisible();
+  await page.clock.runFor(30_000);
+  await tid(page, 'close-poll').click(); // input resets the timer
+  await page.clock.runFor(45_000);
+  await expect(tid(page, 'confirm-close')).toBeVisible();
+  await page.clock.runFor(20_000);
+  await expect(page.getByText('Please wait for the officer.')).toBeVisible();
+  await expect(tid(page, 'confirm-close')).toHaveCount(0);
+
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'close-poll')).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('Please wait for the officer.')).toBeVisible();
+  await expect(tid(page, 'close-poll')).toHaveCount(0);
+});
+
+test('mock tally view times out', async ({ page }) => {
+  await page.clock.install();
+  await setupBooth(page);
+  await tid(page, 'show-mock-tally').click();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'tally')).toBeVisible();
+  await page.clock.runFor(61_000);
+  await expect(tid(page, 'tally')).toHaveCount(0);
+  await expect(tid(page, 'officer-unlock')).toBeVisible();
+});
+
+test('sealing with test votes left asks for confirmation', async ({ page }) => {
+  await setupBooth(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await fillBallot(page);
+  await tid(page, 'cast').click();
+  await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible({ timeout: 10_000 });
+  await tid(page, 'seal').click();
+  await expect(tid(page, 'seal-test-votes')).toHaveText('1 test vote(s) will be erased.');
+  await expect(page.getByText('Use 1 for the main device. A spare uses the next unused number.')).toBeVisible();
+  await tid(page, 'seal-next').click();
+  await expect(page.getByText('Tick the box to confirm')).toBeVisible();
+  await expect(tid(page, 'pin-ok')).toHaveCount(0);
+  await tid(page, 'seal-erase-ok').check();
+  await tid(page, 'seal-next').click();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'ballots-cast')).toHaveText('0');
+});
+
+test('integrity failure shows stored numbers as INVALID behind the close PIN', async ({ page }) => {
+  await setupBooth(page);
+  await sealBooth(page);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open('evm', 1);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('kv', 'readwrite');
+      const os = tx.objectStore('kv');
+      const g = os.get('booth');
+      g.onsuccess = () => { const s = g.result; s.counts.pres.pres1 = 7; os.put(s, 'booth'); };
+      tx.oncomplete = () => { req.result.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+  await expect(tid(page, 'integrity-error')).toBeVisible();
+  await tid(page, 'show-stored-numbers').click();
+  await enterPin(page, '1234');
+  await expect(page.getByText('Wrong PIN')).toBeVisible();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'invalid-banner')).toHaveText('INVALID');
+  await expect(tid(page, 'stored-numbers')).toContainText('President Candidate A: 7');
+  await expect(tid(page, 'stored-numbers')).toContainText('Ballots cast: 0');
+  await expect(tid(page, 'result-qr')).toHaveCount(0);
+  await tid(page, 'stored-numbers-back').click();
+  await expect(tid(page, 'integrity-error')).toBeVisible();
 });

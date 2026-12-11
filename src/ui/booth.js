@@ -2,24 +2,58 @@
 // Ballot selections live only in `ui.ballot` and are dropped after cast or cancel.
 
 import { BoothService, PinLockedError } from '../booth-service.js';
+import { BallotError } from '../booth-logic.js';
 import { buildResult } from '../result.js';
 import { setupScreen, recoveryScreen } from './booth-screens/setup.js';
 import {
-  promptScreen, mockScreen, tallyScreen, sealFormScreen, idleScreen, menuScreen, confirmCloseScreen,
+  promptScreen, mockScreen, tallyScreen, sealFormScreen, idleScreen, menuScreen, confirmCloseScreen, eraseScreen,
 } from './booth-screens/officer.js';
 import { ballotScreen, reviewScreen, recordedScreen } from './booth-screens/ballot.js';
-import { closedScreen, integrityScreen } from './booth-screens/closed.js';
+import { closedScreen, integrityScreen, storedNumbersScreen } from './booth-screens/closed.js';
 
 const PIN_RE = /^\d{4,6}$/;
 const WRONG = 'Wrong PIN. Try again.';
+// Officer screens return to the home screen (and forget the close PIN) after this long without input.
+export const OFFICER_TIMEOUT_MS = 60_000;
+const OFFICER_VIEWS = new Set(['menu', 'confirm-close', 'seal-form', 'tally', 'erase', 'stored-numbers']);
 
 const lockMessage = (err) =>
   `Too many wrong PINs. Try again in ${Math.max(1, Math.ceil((err.retryAt - Date.now()) / 1000))} s.`;
 
-export async function mountBooth(root, store) {
+export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
   const service = await BoothService.open(store);
   const ui = { view: null, prompt: null, ballot: null, officerPin: null, flash: null };
   let renderToken = 0;
+  let left = false;
+
+  // --- officer inactivity timeout (I3) ---
+  let officerTimer = null;
+  const officerActive = () =>
+    Boolean(ui.officerPin) || OFFICER_VIEWS.has(ui.view?.name) || (ui.prompt !== null && OFFICER_VIEWS.has(ui.prompt.backName));
+  function expireOfficer() {
+    clearTimeout(officerTimer);
+    officerTimer = null;
+    if (left || !officerActive()) return;
+    ui.officerPin = null;
+    ui.prompt = null;
+    go(null);
+  }
+  function armOfficerTimer() {
+    clearTimeout(officerTimer);
+    officerTimer = officerActive() ? setTimeout(expireOfficer, OFFICER_TIMEOUT_MS) : null;
+  }
+  const onActivity = () => { if (officerTimer) armOfficerTimer(); };
+  const onVisibility = () => { if (document.visibilityState === 'hidden') expireOfficer(); };
+  for (const ev of ['pointerdown', 'keydown', 'input']) root.addEventListener(ev, onActivity, true);
+  document.addEventListener('visibilitychange', onVisibility);
+
+  function leave() {
+    left = true;
+    clearTimeout(officerTimer);
+    for (const ev of ['pointerdown', 'keydown', 'input']) root.removeEventListener(ev, onActivity, true);
+    document.removeEventListener('visibilitychange', onVisibility);
+    onLeave();
+  }
 
   function go(view) {
     ui.view = view;
@@ -28,10 +62,10 @@ export async function mountBooth(root, store) {
   }
 
   // Shows the PIN pad. Modes: run (service call returning truthy on success), verifyOnly (service.verifyClose), gate (no check yet).
-  function askPin({ title, label, recovery, run, verifyOnly, gate, newPin, onOk, onCancel }) {
+  function askPin({ title, label, recovery, run, verifyOnly, gate, newPin, onOk, onCancel, onIntegrityScreen = false }) {
     const back = ui.view;
     const prompt = {
-      title, label, recovery, message: null,
+      title, label, recovery, message: null, backName: back?.name ?? null, onIntegrityScreen,
       onCancel: onCancel ?? (() => go(back)),
       onSubmit: async (pin) => {
         try {
@@ -46,7 +80,7 @@ export async function mountBooth(root, store) {
           await onOk(gate ? pin : result);
         } catch (err) {
           if (err instanceof PinLockedError) { prompt.message = lockMessage(err); return render(); }
-          if (err?.message === 'integrity') return render();
+          if (err?.message === 'integrity') { ui.prompt = null; return render(); }
           ui.flash = 'Something went wrong. Call the returning officer.';
           ui.officerPin = null;
           return go(null);
@@ -80,6 +114,31 @@ export async function mountBooth(root, store) {
         await go(null);
       }
     },
+    eraseFlow: () => askPin({
+      title: 'Erase this device', label: 'Close PIN', recovery: true, verifyOnly: true, gate: true,
+      onOk: (pin) => { ui.officerPin = pin; return go({ name: 'erase' }); },
+    }),
+    async doErase() {
+      const pin = ui.officerPin;
+      ui.officerPin = null;
+      try {
+        if (await service.erase(pin)) return leave();
+        ui.flash = 'Wrong close PIN. Nothing was erased.';
+      } catch (err) {
+        if (err instanceof PinLockedError) ui.flash = lockMessage(err);
+        else if (err instanceof BallotError) ui.flash = 'A sealed booth cannot be erased. Close the poll first.';
+        else ui.flash = 'Something went wrong. Call the returning officer.';
+      }
+      return go(null);
+    },
+    async changeRole() {
+      await store.delete('role');
+      leave();
+    },
+    storedNumbersFlow: () => askPin({
+      title: 'Show stored numbers', label: 'Close PIN', recovery: true, verifyOnly: true, onIntegrityScreen: true,
+      onOk: () => go({ name: 'stored-numbers' }),
+    }),
     async doClose() {
       const pin = ui.officerPin;
       ui.officerPin = null;
@@ -110,6 +169,7 @@ export async function mountBooth(root, store) {
     const phase = service.state?.phase;
     if (v?.name === 'tally' && phase === 'mock') return tallyScreen(ctx);
     if (v?.name === 'seal-form' && phase === 'mock') return sealFormScreen(ctx);
+    if (v?.name === 'erase' && ui.officerPin && (phase === 'mock' || phase === 'closed')) return eraseScreen(ctx);
     if (phase === 'sealed' && ui.officerPin) {
       if (v?.name === 'menu') return menuScreen(ctx);
       if (v?.name === 'confirm-close') return confirmCloseScreen(ctx);
@@ -118,12 +178,20 @@ export async function mountBooth(root, store) {
   }
 
   async function render() {
+    if (left) return;
     const token = ++renderToken;
     let el;
-    if (service.integrityError) el = integrityScreen();
-    else if (ui.prompt) el = promptScreen(ctx);
+    if (service.integrityError) {
+      // Only the officer's "show stored numbers" PIN prompt may appear over the integrity screen.
+      if (ui.prompt?.onIntegrityScreen) el = promptScreen(ctx);
+      else if (ui.view?.name === 'stored-numbers') el = storedNumbersScreen(ctx);
+      else el = integrityScreen(ctx);
+    } else if (ui.prompt) el = promptScreen(ctx);
     else el = await viewScreen();
-    if (token === renderToken) root.replaceChildren(el);
+    if (token === renderToken && !left) {
+      root.replaceChildren(el);
+      armOfficerTimer();
+    }
   }
 
   await render();

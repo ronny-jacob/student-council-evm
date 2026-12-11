@@ -27,6 +27,29 @@ export function mockScreen(ctx) {
       askPin({ title: 'Reset mock votes', label: 'Close PIN', recovery: true, run: (pin) => service.resetMock(pin),
         onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset mock votes'),
     h('button', { class: 'btn', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal booth and start real poll'),
+    h('button', { class: 'btn small', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, 'Erase this device'),
+  );
+}
+
+// Typed confirmation before erasing. Reached only after the close PIN / recovery code was verified.
+export function eraseScreen(ctx) {
+  const { service, ui, go } = ctx;
+  const closed = service.state.phase === 'closed';
+  const text = h('input', {
+    type: 'text', id: 'erase-text', testid: 'erase-text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
+    oninput: () => { confirm.disabled = text.value.trim().toUpperCase() !== 'ERASE'; },
+  });
+  const confirm = h('button', { class: 'btn big danger', type: 'button', testid: 'erase-confirm', disabled: true, onclick: () => {
+    confirm.disabled = true;
+    ctx.doErase();
+  } }, 'Erase this device');
+  return h('main', { class: 'screen' },
+    h('h1', {}, 'Erase this device?'),
+    h('p', {}, 'This deletes the election file, both PINs and every vote on this device, then returns it to the first screen. It cannot be undone.'),
+    closed ? h('p', { class: 'error' }, 'Only erase a closed booth after its result has been counted and the printed record signed.') : null,
+    h('label', { for: 'erase-text' }, 'Type ERASE to confirm'), text,
+    confirm,
+    h('button', { class: 'btn', type: 'button', testid: 'erase-back', onclick: () => { ui.officerPin = null; go(null); } }, 'Cancel'),
   );
 }
 
@@ -45,17 +68,26 @@ export function sealFormScreen(ctx) {
   const booths = service.state.config.booths;
   const booth = h('select', { testid: 'seal-booth', id: 'seal-booth' },
     Array.from({ length: booths }, (_, i) => h('option', { value: String(i + 1) }, `Booth ${i + 1}`)));
-  const unit = h('input', { type: 'number', min: 1, step: 1, value: '1', testid: 'seal-unit', id: 'seal-unit', inputmode: 'numeric' });
+  const unit = h('input', {
+    type: 'number', min: 1, step: 1, value: '1', testid: 'seal-unit', id: 'seal-unit', inputmode: 'numeric', 'aria-describedby': 'seal-unit-help',
+  });
   const error = h('p', { class: 'error', role: 'alert' });
+  // Sealing erases the mock votes. If any are still there, the officer must confirm (sealing may have been forgotten).
+  const n = service.state.ballotsCast;
+  const eraseOk = n > 0 ? h('input', { type: 'checkbox', id: 'seal-erase-ok', testid: 'seal-erase-ok' }) : null;
   return h('main', { class: 'screen' },
     h('div', { class: 'banner', role: 'status' }, 'This starts the real poll. Mock votes are erased.'),
     h('h1', {}, 'Seal booth'),
+    h('p', { class: n > 0 ? 'error' : null, testid: 'seal-test-votes' }, `${n} test vote(s) will be erased.`),
+    eraseOk ? h('label', { class: 'check', for: 'seal-erase-ok' }, eraseOk, `Yes, erase the ${n} test vote(s). No real voter has used this device yet.`) : null,
     h('label', { for: 'seal-booth' }, 'Booth number'), booth,
     h('label', { for: 'seal-unit' }, 'Unit number'), unit,
+    h('p', { id: 'seal-unit-help', class: 'help' }, 'Use 1 for the main device. A spare uses the next unused number.'),
     error,
     h('button', { class: 'btn big', type: 'button', testid: 'seal-next', onclick: () => {
       const u = Number(unit.value);
       if (!Number.isInteger(u) || u < 1) { error.textContent = 'Unit must be a whole number, 1 or more.'; return; }
+      if (eraseOk && !eraseOk.checked) { error.textContent = `Tick the box to confirm the ${n} test vote(s) may be erased.`; return; }
       askPin({ title: 'Seal booth', label: 'Close PIN', recovery: true, run: (pin) => service.seal(pin, { booth: Number(booth.value), unit: u }),
         onOk: () => go(null), onCancel: () => go({ name: 'seal-form' }) });
     } }, 'Continue'),
