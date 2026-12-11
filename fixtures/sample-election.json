@@ -1,0 +1,78 @@
+{
+  "electionName": "Student Council Election 2026",
+  "booths": 4,
+  "posts": [
+    {
+      "id": "pres",
+      "title": "President",
+      "candidates": [
+        {
+          "id": "pres1",
+          "name": "President Candidate A"
+        },
+        {
+          "id": "pres2",
+          "name": "President Candidate B"
+        },
+        {
+          "id": "pres3",
+          "name": "President Candidate C"
+        }
+      ]
+    },
+    {
+      "id": "vp",
+      "title": "Vice President",
+      "candidates": [
+        {
+          "id": "vp1",
+          "name": "Vice President Candidate A"
+        },
+        {
+          "id": "vp2",
+          "name": "Vice President Candidate B"
+        },
+        {
+          "id": "vp3",
+          "name": "Vice President Candidate C"
+        }
+      ]
+    },
+    {
+      "id": "gensec",
+      "title": "General Secretary",
+      "candidates": [
+        {
+          "id": "gensec1",
+          "name": "General Secretary Candidate A"
+        },
+        {
+          "id": "gensec2",
+          "name": "General Secretary Candidate B"
+        },
+        {
+          "id": "gensec3",
+          "name": "General Secretary Candidate C"
+        }
+      ]
+    },
+    {
+      "id": "treas",
+      "title": "Treasurer",
+      "candidates": [
+        {
+          "id": "treas1",
+          "name": "Treasurer Candidate A"
+        },
+        {
+          "id": "treas2",
+          "name": "Treasurer Candidate B"
+        },
+        {
+          "id": "treas3",
+          "name": "Treasurer Candidate C"
+        }
+      ]
+    }
+  ]
+}
