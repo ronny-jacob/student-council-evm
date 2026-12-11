@@ -1,0 +1,54 @@
+:root {
+  --fg: #111; --bg: #fff; --muted: #444; --accent: #0b3d91; --danger: #a40000; --ok: #0a5c2e; --line: #222;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.4; }
+.screen { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+h1 { font-size: 1.6rem; margin: 0.3em 0; }
+h2 { font-size: 1.2rem; margin: 0.5em 0 0; }
+p { margin: 0; }
+label { font-weight: 600; }
+input, select, textarea { font: inherit; font-size: 1.1rem; padding: 12px; border: 2px solid var(--line); border-radius: 8px; min-height: 56px; width: 100%; }
+textarea { min-height: 120px; font-family: ui-monospace, monospace; }
+.btn, .key, .candidate {
+  font: inherit; font-weight: 700; min-height: 56px; padding: 12px 16px; border: 3px solid var(--line);
+  border-radius: 10px; background: #f2f2f2; color: var(--fg); cursor: pointer; width: 100%;
+}
+.btn.big { min-height: 72px; font-size: 1.3rem; background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.primary { background: var(--ok); border-color: var(--ok); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.small { min-height: 56px; font-size: 1rem; font-weight: 600; background: #fff; color: var(--muted); }
+.btn:disabled, .key:disabled { opacity: 1; background: #ddd; color: #555; border-color: #999; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 4px solid #ffb000; outline-offset: 2px; }
+.banner { background: #ffd400; color: #000; border: 3px solid #000; font-weight: 800; padding: 12px; text-align: center; border-radius: 8px; }
+.notice { font-weight: 700; padding: 10px; border: 2px solid var(--ok); border-radius: 8px; color: var(--ok); }
+.error { color: var(--danger); font-weight: 700; }
+.error:empty { display: none; }
+.card { border: 2px solid var(--line); border-radius: 8px; padding: 12px; }
+.code { font-size: 2.2rem; font-weight: 800; letter-spacing: 0.1em; font-family: ui-monospace, monospace; text-align: center; border: 3px dashed var(--line); padding: 16px; }
+.wait { font-size: 1.4rem; font-weight: 700; text-align: center; padding: 16px 0; }
+.idle strong { font-size: 1.3rem; }
+.row { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.progress { color: var(--muted); font-weight: 700; }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.candidate { min-height: 72px; display: flex; align-items: center; gap: 14px; text-align: left; font-size: 1.25rem; background: #fff; }
+.candidate[aria-checked="true"] { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: inset 0 0 0 4px #fff; }
+.candidate img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+.review { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.row-btn { text-align: left; display: flex; justify-content: space-between; gap: 8px; background: #fff; }
+.pin-pad { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.pin-label { font-weight: 700; font-size: 1.2rem; }
+.pin-dots { font-size: 2rem; letter-spacing: 0.3em; min-height: 2.4rem; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 360px; }
+.key { min-height: 64px; font-size: 1.6rem; }
+.key-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+.tally { width: 100%; border-collapse: collapse; }
+.tally th, .tally td { border: 2px solid var(--line); padding: 8px; text-align: left; }
+.tally .num { text-align: right; font-weight: 800; }
+.qr { width: 100%; max-width: 320px; height: auto; image-rendering: pixelated; align-self: center; border: 2px solid var(--line); }
+.manual { white-space: pre-wrap; border: 2px solid var(--line); padding: 12px; font-size: 1.05rem; font-family: ui-monospace, monospace; }
+.fatal { min-height: 100vh; background: var(--danger); color: #fff; justify-content: center; max-width: none; text-align: center; }
+.recorded { text-align: center; padding-top: 25vh; color: var(--ok); }
+[hidden] { display: none !important; }

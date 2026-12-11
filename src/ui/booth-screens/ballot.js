@@ -1,0 +1,69 @@
+import { h } from '../dom.js';
+
+function mockBanner(ctx) {
+  return ctx.service.state.phase === 'mock' ? h('div', { class: 'banner', role: 'status' }, 'MOCK POLL: test votes only') : null;
+}
+
+export function ballotScreen(ctx) {
+  const { service, ui, go } = ctx;
+  const b = ui.ballot;
+  const posts = service.state.config.posts;
+  const post = posts[b.step];
+  const chosen = b.selections[post.id];
+  const last = b.step === posts.length - 1;
+  const rerender = () => go({ name: 'ballot' });
+
+  const cards = post.candidates.map((c) =>
+    h('button', {
+      class: 'candidate', type: 'button', role: 'radio', 'aria-checked': String(chosen === c.id), testid: `candidate-${c.id}`,
+      onclick: () => { b.selections[post.id] = c.id; rerender(); },
+    },
+      c.photo ? h('img', { src: c.photo, alt: '' }) : null,
+      h('span', { class: 'cname' }, c.name),
+    ));
+
+  return h('main', { class: 'screen' },
+    mockBanner(ctx),
+    h('p', { class: 'progress' }, `Post ${b.step + 1} of ${posts.length}`),
+    h('h1', {}, post.title),
+    h('div', { role: 'radiogroup', 'aria-label': post.title, class: 'cards' }, cards),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', type: 'button', testid: 'back', disabled: b.step === 0, onclick: () => { b.step -= 1; rerender(); } }, 'Back'),
+      h('button', { class: 'btn big', type: 'button', testid: 'next', disabled: !chosen, onclick: () => {
+        if (b.fromReview || last) go({ name: 'review' });
+        else { b.step += 1; rerender(); }
+      } }, last || b.fromReview ? 'Review' : 'Next'),
+    ),
+    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: cancel ballot'),
+  );
+}
+
+export function reviewScreen(ctx) {
+  const { service, ui, go } = ctx;
+  const b = ui.ballot;
+  const posts = service.state.config.posts;
+  const complete = posts.every((p) => b.selections[p.id]);
+  const name = (p) => p.candidates.find((c) => c.id === b.selections[p.id])?.name ?? 'Not chosen';
+  const cast = h('button', { class: 'btn big primary', type: 'button', testid: 'cast', disabled: !complete, onclick: () => {
+    cast.disabled = true;
+    ctx.castBallot();
+  } }, 'Cast my vote');
+  return h('main', { class: 'screen' },
+    mockBanner(ctx),
+    h('h1', {}, 'Check your choices'),
+    h('p', {}, 'Tap a row to change it.'),
+    h('ul', { class: 'review' }, posts.map((p, i) =>
+      h('li', {}, h('button', { class: 'btn row-btn', type: 'button', testid: `review-${p.id}`, onclick: () => {
+        b.step = i; b.fromReview = true; go({ name: 'ballot' });
+      } }, h('span', {}, `${p.title} → `), h('strong', {}, name(p)))))),
+    cast,
+    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: cancel ballot'),
+  );
+}
+
+export function recordedScreen() {
+  return h('main', { class: 'screen recorded', testid: 'recorded' },
+    h('h1', {}, 'Your vote has been recorded'),
+    h('p', {}, 'Thank you. You may leave the booth.'),
+  );
+}
