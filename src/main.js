@@ -20,3 +20,7 @@ start().catch((err) => {
   document.getElementById('app').textContent = 'This device could not start. Call the returning officer.';
   console.error(err.name);
 });
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
