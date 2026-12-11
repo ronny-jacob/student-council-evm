@@ -38,17 +38,34 @@ export async function mountCounting(root, store) {
   const loader = configLoader({
     onCleared: () => {},
     onLoaded: async (config, id, raw) => {
-      if (ui.id !== id) {
-        ui.tally = newTally(config, id);
-        ui.expected = {};
-        await persist();
+      const n = ui.tally?.entries.length ?? 0;
+      if (ui.id !== id && n > 0) {
+        const old = { config: ui.config, id: ui.id };
+        loader.showConfig(old.config, old.id);
+        say(`This will clear ${n} booth result(s) already entered. Continue?`,
+          h('button', { class: 'btn danger', type: 'button', testid: 'confirm-replace-config', onclick: async () => {
+            loader.showConfig(config, id);
+            await applyConfig(config, id, raw);
+            say('Election replaced. Tally cleared.');
+          } }, 'Clear and load'),
+          h('button', { class: 'btn small', type: 'button', testid: 'cancel-replace-config', onclick: () => say('Kept the current election and results.') }, 'Cancel'));
+        return;
       }
-      ui.config = config;
-      ui.id = id;
-      await store.put('counting-config', raw);
-      showWork();
+      await applyConfig(config, id, raw);
     },
   });
+
+  async function applyConfig(config, id, raw) {
+    if (ui.id !== id) {
+      ui.tally = newTally(config, id);
+      ui.expected = {};
+      await persist();
+    }
+    ui.config = config;
+    ui.id = id;
+    await store.put('counting-config', raw);
+    showWork();
+  }
 
   const persist = async () => {
     await store.put('tally', ui.tally);

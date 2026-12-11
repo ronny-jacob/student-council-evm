@@ -107,3 +107,31 @@ test('a tie is shown only when final', async ({ page }) => {
   await expect(tid(page, 'tie').first()).toContainText('President Candidate A');
   await expect(tid(page, 'tie').first()).toContainText('President Candidate B');
 });
+
+test('loading a different election asks before clearing results', async ({ page }) => {
+  await openCounting(page);
+  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
+  const modified = fixtureText.replace('Student Council Election 2026', 'Another Election');
+  const loadModified = async () => {
+    await tid(page, 'config-text').fill(modified);
+    await tid(page, 'load-config').click();
+  };
+  await loadModified();
+  await expect(tid(page, 'add-message')).toContainText('This will clear 1 booth result(s) already entered. Continue?');
+  await tid(page, 'cancel-replace-config').click();
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
+  await expect(tid(page, 'election-name')).toHaveText('Student Council Election 2026');
+  await loadModified();
+  await tid(page, 'confirm-replace-config').click();
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
+  await expect(tid(page, 'election-name')).toHaveText('Another Election');
+});
+
+test('reloading the same election keeps the tally without asking', async ({ page }) => {
+  await openCounting(page);
+  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await tid(page, 'load-config').click();
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
+  await expect(page.getByTestId('confirm-replace-config')).toHaveCount(0);
+});
