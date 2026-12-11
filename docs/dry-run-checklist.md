@@ -11,7 +11,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 
 ## Booths
 
-- [ ] Each booth: load the election file, set both PINs, write the recovery code on paper.
+- [ ] Each booth: load the election file, set both PINs, write the recovery code on paper, seal it in an envelope and give it to the returning officer.
 - [ ] Mock poll and zero check on each booth, shown to a second person.
 - [ ] Seal each booth with its booth and unit number. Note each session code.
 - [ ] Cast the scripted votes exactly as on the tally sheet.
@@ -21,7 +21,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 ## Spare device and recovery
 
 - [ ] Spare-device swap: assign the spare a booth, use the next unit number, run a zero check, cast a few votes.
-- [ ] Close one booth using the recovery code instead of the close PIN.
+- [ ] Close one booth using the recovery code instead of the close PIN: the returning officer opens the envelope in front of the others.
 - [ ] Change the unlock PIN on one booth during polling.
 
 ## Close and count
