@@ -17,7 +17,7 @@ textarea { min-height: 120px; font-family: ui-monospace, monospace; }
   border-radius: 10px; background: #f2f2f2; color: var(--fg); cursor: pointer; width: 100%;
 }
 .btn.big { min-height: 72px; font-size: 1.3rem; background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn.primary { background: var(--ok); border-color: var(--ok); }
+.btn.primary { background: var(--ok); border-color: var(--ok); color: #fff; }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.small { min-height: 56px; font-size: 1rem; font-weight: 600; background: #fff; color: var(--muted); }
 .btn:disabled, .key:disabled { opacity: 1; background: #ddd; color: #555; border-color: #999; cursor: not-allowed; }

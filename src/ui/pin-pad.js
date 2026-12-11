@@ -63,9 +63,10 @@ export function pinPad({ label, onSubmit, allowRecovery = false }) {
       digit('0'),
       ok,
     ),
-    allowRecovery
-      ? h('button', { class: 'btn small', type: 'button', testid: 'use-recovery', onclick: () => toggle(true) }, 'Use recovery code')
-      : null,
+    // Native append() would print a null child as the text "null", so add the button only when wanted.
+    ...(allowRecovery
+      ? [h('button', { class: 'btn small', type: 'button', testid: 'use-recovery', onclick: () => toggle(true) }, 'Use recovery code')]
+      : []),
   );
   return h('div', { class: 'pin-pad' }, pinBox, allowRecovery ? recoveryBox : null);
 }

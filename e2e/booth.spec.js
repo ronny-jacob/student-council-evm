@@ -74,6 +74,7 @@ test('full booth day', async ({ page }) => {
     await tid(page, 'officer-unlock').click();
     // wrong PIN first on the first ballot
     if (i === 0) {
+      await expect(page.locator('.pin-pad')).not.toContainText('null');
       await enterPin(page, '1111');
       await expect(page.getByText('Wrong PIN')).toBeVisible();
     }
