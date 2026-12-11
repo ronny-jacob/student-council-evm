@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { makeResult, fixtureText } from './helpers.js';
+import { encodeResult } from '../src/result.js';
 
 const tid = (page, id) => page.getByTestId(id);
 
@@ -134,4 +135,45 @@ test('reloading the same election keeps the tally without asking', async ({ page
   await tid(page, 'load-config').click();
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
   await expect(page.getByTestId('confirm-replace-config')).toHaveCount(0);
+});
+
+async function typeHeader(page, booth, unit, expected) {
+  await tid(page, 'add-booth').fill(booth);
+  await tid(page, 'add-unit').fill(unit);
+  await tid(page, 'expected-session').fill(expected);
+}
+const scan = (page, result) => page.evaluate((t) => window.__evmTestScan(t), encodeResult(result));
+
+test('scan with a blank expected session is refused', async ({ page }) => {
+  await openCounting(page);
+  await typeHeader(page, '1', '1', '');
+  await scan(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await expect(tid(page, 'add-message')).toContainText('session code');
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
+});
+
+test('scan for a different booth than typed is refused', async ({ page }) => {
+  await openCounting(page);
+  await typeHeader(page, '1', '1', 'K7P-42Q');
+  await scan(page, await makeResult({ booth: 2, sessionCode: 'K7P-42Q' }));
+  await expect(tid(page, 'add-message')).toContainText('This QR is for Booth 2 unit 1, but you entered Booth 1 unit 1.');
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
+});
+
+test('scan with matching booth and expected session is added', async ({ page }) => {
+  await openCounting(page);
+  await typeHeader(page, '3', '1', 'K7P-42Q');
+  await scan(page, await makeResult({ booth: 3, sessionCode: 'K7P-42Q' }));
+  await expect(tid(page, 'add-message')).toContainText('Added');
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
+});
+
+test('a failed save is reported and rolled back', async ({ page }) => {
+  await openCounting(page);
+  await page.evaluate(() => window.__evmTestFailNextSave());
+  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await expect(tid(page, 'add-message')).toContainText('Could not save this result. Do not reload. Call the returning officer.');
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
+  await tid(page, 'manual-submit').click(); // retry succeeds
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
 });

@@ -90,5 +90,5 @@ export function addForm(config, ctx) {
     video,
     manualBox,
   );
-  return { root, clearManual, stopScan };
+  return { root, clearManual, stopScan, header };
 }

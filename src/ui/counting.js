@@ -23,6 +23,7 @@ const RESULT_MESSAGES = {
   checksum: 'The scanned code is damaged (checksum mismatch). Scan again, or type the numbers instead.',
   'not-closed': 'That booth has not been closed yet.',
 };
+const SAVE_FAILED = 'Could not save this result. Do not reload. Call the returning officer.';
 const SESSION_MESSAGE = "Enter the session code the agents recorded for this unit (like K7P-42Q) before adding it.";
 
 export async function mountCounting(root, store) {
@@ -56,21 +57,56 @@ export async function mountCounting(root, store) {
   });
 
   async function applyConfig(config, id, raw) {
-    if (ui.id !== id) {
-      ui.tally = newTally(config, id);
-      ui.expected = {};
-      await persist();
+    const prev = { tally: ui.tally, expected: ui.expected, config: ui.config, id: ui.id };
+    try {
+      if (ui.id !== id) {
+        ui.tally = newTally(config, id);
+        ui.expected = {};
+        await persist();
+      }
+      ui.config = config;
+      ui.id = id;
+      await store.put('counting-config', raw);
+    } catch {
+      Object.assign(ui, prev);
+      if (prev.config) {
+        loader.showConfig(prev.config, prev.id);
+        refresh();
+      } else {
+        workArea.hidden = true;
+      }
+      say(SAVE_FAILED);
+      return;
     }
-    ui.config = config;
-    ui.id = id;
-    await store.put('counting-config', raw);
     showWork();
   }
 
+  let failNextSave = false; // test hook only
   const persist = async () => {
+    if (failNextSave) {
+      failNextSave = false;
+      throw new Error('save failed');
+    }
     await store.put('tally', ui.tally);
     await store.put('expected-sessions', ui.expected);
   };
+
+  // Applies a change to the tally/expected codes and persists it; rolls back and tells the officer if saving fails.
+  async function save(tally, expected = ui.expected) {
+    const prev = { tally: ui.tally, expected: ui.expected };
+    ui.tally = tally;
+    ui.expected = expected;
+    try {
+      await persist();
+      return true;
+    } catch {
+      ui.tally = prev.tally;
+      ui.expected = prev.expected;
+      refresh();
+      say(SAVE_FAILED);
+      return false;
+    }
+  }
 
   function say(text, ...extra) {
     message.replaceChildren(text, ...extra);
@@ -100,27 +136,13 @@ export async function mountCounting(root, store) {
   }
 
   async function resolve(e, accept) {
-    ui.tally = resolveFlag(ui.tally, e.booth, e.unit, accept);
-    await persist();
+    if (!(await save(resolveFlag(ui.tally, e.booth, e.unit, accept)))) return;
     say(accept ? `Booth ${e.booth} unit ${e.unit} accepted and counted.` : `Booth ${e.booth} unit ${e.unit} rejected and removed.`);
     refresh();
   }
 
-  // Remember the expected code typed for the typed booth/unit, if all three are valid.
-  async function rememberExpected({ booth, unit, expected }) {
-    const code = expected.trim();
-    if (INT_RE.test(booth.trim()) && INT_RE.test(unit.trim()) && SESSION_RE.test(code)) {
-      ui.expected[key(Number(booth), Number(unit))] = code.toUpperCase();
-      await persist();
-    }
-  }
-
-  async function submit(result, pendingConfirm = false) {
-    const expectedSessionCode = ui.expected[key(result.booth, result.unit)];
-    if (!expectedSessionCode) {
-      say(SESSION_MESSAGE);
-      return;
-    }
+  // expectedSessionCode is the code typed for this exact booth/unit (already validated by the caller).
+  async function submit(result, expectedSessionCode, pendingConfirm = false) {
     ui.pending = null;
     let out;
     try {
@@ -132,14 +154,13 @@ export async function mountCounting(root, store) {
       return;
     }
     if (out.outcome === 'needs-confirmation') {
-      ui.pending = result;
+      ui.pending = { result, expectedSessionCode };
       say(`Booth ${result.booth} already has a unit. Add this as an extra unit?`,
-        h('button', { class: 'btn', type: 'button', testid: 'confirm-extra', onclick: () => submit(ui.pending, true) }, 'Add as extra unit'),
+        h('button', { class: 'btn', type: 'button', testid: 'confirm-extra', onclick: () => submit(ui.pending.result, ui.pending.expectedSessionCode, true) }, 'Add as extra unit'),
         h('button', { class: 'btn small', type: 'button', onclick: () => { ui.pending = null; say('Not added.'); } }, 'Cancel'));
       return;
     }
-    ui.tally = out.tally;
-    await persist();
+    if (!(await save(out.tally, { ...ui.expected, [key(result.booth, result.unit)]: expectedSessionCode.toUpperCase() }))) return;
     if (out.outcome === 'flagged') {
       say("Session code doesn't match what agents recorded: possible reset. Resolve in front of agents.");
     } else {
@@ -149,10 +170,26 @@ export async function mountCounting(root, store) {
     refresh();
   }
 
+  // Booth, unit and expected session code must be valid before any result is decoded or added.
+  function checkHeader(f) {
+    const code = f.expected.trim();
+    if (!INT_RE.test(f.booth.trim()) || !INT_RE.test(f.unit.trim()) || !SESSION_RE.test(code)) {
+      say(SESSION_MESSAGE);
+      return null;
+    }
+    return { booth: Number(f.booth), unit: Number(f.unit), code };
+  }
+
   async function submitScanned(text, header) {
+    const head = checkHeader(header);
+    if (!head) return;
     try {
-      await rememberExpected(header);
-      await submit(await decodeResult(text));
+      const result = await decodeResult(text);
+      if (result.booth !== head.booth || result.unit !== head.unit) {
+        say(`This QR is for Booth ${result.booth} unit ${result.unit}, but you entered Booth ${head.booth} unit ${head.unit}.`);
+        return;
+      }
+      await submit(result, head.code);
     } catch (err) {
       if (!(err instanceof ResultError)) throw err;
       say(RESULT_MESSAGES[err.code] ?? RESULT_MESSAGES.format);
@@ -160,17 +197,13 @@ export async function mountCounting(root, store) {
   }
 
   async function submitManual(f) {
-    const code = f.expected.trim();
-    if (!SESSION_RE.test(code)) {
-      say(SESSION_MESSAGE);
-      return;
-    }
+    const head = checkHeader(f);
+    if (!head) return;
     const nums = [f.booth, f.unit, f.ballots, ...Object.values(f.counts)].map((s) => s.trim());
     if (nums.some((s) => !INT_RE.test(s))) {
       say('Fill in every number (booth, unit, ballots and each count) using digits only.');
       return;
     }
-    await rememberExpected(f);
     const counts = {};
     for (const post of ui.config.posts) {
       counts[post.id] = {};
@@ -185,7 +218,7 @@ export async function mountCounting(root, store) {
       say("Numbers don't match the checksum. Re-check what you typed.");
       return;
     }
-    await submit(result);
+    await submit(result, head.code);
   }
 
   root.replaceChildren(
@@ -195,6 +228,12 @@ export async function mountCounting(root, store) {
       workArea,
     ),
   );
+
+  // Test hooks (no camera needed). Installed only on localhost.
+  if (location.hostname === 'localhost') {
+    window.__evmTestScan = (text) => form && submitScanned(text, form.header());
+    window.__evmTestFailNextSave = () => { failNextSave = true; };
+  }
 
   // Restore a saved session.
   const raw = await store.get('counting-config');
