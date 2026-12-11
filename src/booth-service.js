@@ -178,6 +178,14 @@ export class BoothService {
     });
   }
 
+  // Side-effect-free close PIN / recovery code check; shares the mutex and lockout.
+  verifyClose(closePinOrRecovery) {
+    return this.#serial(async () => {
+      if (!this.state) return false;
+      return this.#check(closePinOrRecovery, 'close');
+    });
+  }
+
   changeUnlockPin(closePin, newPin) {
     return this.#serial(async () => {
     if (!this.state) return false;

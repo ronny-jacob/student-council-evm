@@ -3,7 +3,6 @@
 
 import { BoothService, PinLockedError } from '../booth-service.js';
 import { buildResult } from '../result.js';
-import { hashPin } from '../crypto.js';
 import { setupScreen, recoveryScreen } from './booth-screens/setup.js';
 import {
   promptScreen, mockScreen, tallyScreen, sealFormScreen, idleScreen, menuScreen, confirmCloseScreen,
@@ -21,18 +20,6 @@ export async function mountBooth(root, store) {
   const service = await BoothService.open(store);
   const ui = { view: null, prompt: null, ballot: null, officerPin: null, flash: null };
   let renderToken = 0;
-  let tallyFails = 0;
-  let tallyLockedUntil = 0;
-
-  // Read-only close-PIN check, used only for the mock tally (the service has no side-effect-free check).
-  async function verifyClosePin(pin) {
-    if (Date.now() < tallyLockedUntil) throw new PinLockedError(tallyLockedUntil);
-    const { salt, closeHash } = service.state.pins;
-    const ok = (await hashPin(pin, salt)) === closeHash;
-    tallyFails = ok ? 0 : tallyFails + 1;
-    if (tallyFails >= 5) { tallyLockedUntil = Date.now() + 30_000; tallyFails = 0; }
-    return ok;
-  }
 
   function go(view) {
     ui.view = view;
@@ -40,7 +27,7 @@ export async function mountBooth(root, store) {
     return render();
   }
 
-  // Shows the PIN pad. Modes: run (service call returning truthy on success), verifyOnly, gate (no check yet).
+  // Shows the PIN pad. Modes: run (service call returning truthy on success), verifyOnly (service.verifyClose), gate (no check yet).
   function askPin({ title, label, run, verifyOnly, gate, newPin, onOk, onCancel }) {
     const back = ui.view;
     const prompt = {
@@ -53,7 +40,7 @@ export async function mountBooth(root, store) {
             return render();
           }
           let result = true;
-          if (verifyOnly) result = await verifyClosePin(pin);
+          if (verifyOnly) result = await service.verifyClose(pin);
           else if (run) result = await run(pin);
           if (!result) { prompt.message = WRONG; return render(); }
           await onOk(gate ? pin : result);

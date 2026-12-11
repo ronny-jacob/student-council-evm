@@ -165,4 +165,20 @@ describe('BoothService', () => {
     expect(await svc.unlock('5555')).toBe(true);
     expect(await svc.seal(recoveryCode, { booth: 1, unit: 1 })).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
   });
+
+  it('verifyClose accepts close PIN and recovery code, changes nothing', async () => {
+    const { svc, recoveryCode } = await fresh();
+    const before = JSON.stringify(svc.state);
+    expect(await svc.verifyClose('9876')).toBe(true);
+    expect(await svc.verifyClose(recoveryCode)).toBe(true);
+    expect(await svc.verifyClose('1234')).toBe(false);
+    expect(JSON.stringify(svc.state)).toBe(before);
+  });
+
+  it('verifyClose wrong PINs count toward the lockout', async () => {
+    const { svc } = await fresh();
+    for (let i = 0; i < 5; i++) expect(await svc.verifyClose('0000')).toBe(false);
+    await expect(svc.verifyClose('9876')).rejects.toBeInstanceOf(PinLockedError);
+    await expect(svc.unlock('1234')).rejects.toBeInstanceOf(PinLockedError);
+  });
 });

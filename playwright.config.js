@@ -11,9 +11,8 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://localhost:4173',
+    channel: 'chromium',
     actionTimeout: 10_000,
-    // Optional: point at an already-installed Chromium (e.g. when the cached browser build differs).
-    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
