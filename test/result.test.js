@@ -51,6 +51,19 @@ describe('result', () => {
     await rejectsWith(decodeResult(encodeResult({ ...r, v: 2 })), 'format');
     await rejectsWith(decodeResult(encodeResult({ ...r, counts: { pres: { a: 1.5 } } })), 'format');
   });
+  it('rejects unknown fields and prototype keys even with a valid checksum', async () => {
+    const { checksum, ...body } = await buildResult(await closedState());
+    const sign = async (b) => ({ ...b, checksum: await computeChecksum(b) });
+    await rejectsWith(decodeResult(encodeResult(await sign({ ...body, x: 1 }))), 'format');
+    // canonicalJson drops __proto__, so splice the key into the text by hand; the checksum still matches.
+    const good = encodeResult(await buildResult(await closedState()));
+    const inPost = good.replace('"pres1":3', '"__proto__":1,"pres1":3');
+    expect(inPost).not.toBe(good);
+    await rejectsWith(decodeResult(inPost), 'format');
+    const inCounts = good.replace('"counts":{', '"counts":{"__proto__":{"a":1},');
+    expect(inCounts).not.toBe(good);
+    await rejectsWith(decodeResult(inCounts), 'format');
+  });
   it('rejects a sealed state with not-closed', async () => {
     await rejectsWith(buildResult(await sealedState()), 'not-closed');
   });

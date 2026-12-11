@@ -37,12 +37,19 @@ export function encodeResult(result) {
 const isInt = (n, min) => Number.isInteger(n) && n >= min;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
 
+const FIELDS = ['v', 'configId', 'booth', 'unit', 'sessionCode', 'ballotsCast', 'counts', 'checksum'];
+const BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
+const safeKeys = (o) => Object.keys(o).every((k) => !BAD_KEYS.includes(k));
+
 function validShape(r) {
   if (!isObj(r) || r.v !== 1) return false;
+  const keys = Object.keys(r);
+  if (keys.length !== FIELDS.length || !FIELDS.every((k) => keys.includes(k))) return false;
   if (typeof r.configId !== 'string' || typeof r.sessionCode !== 'string' || typeof r.checksum !== 'string') return false;
   if (!isInt(r.booth, 1) || !isInt(r.unit, 1) || !isInt(r.ballotsCast, 0)) return false;
   if (!isObj(r.counts)) return false;
-  return Object.values(r.counts).every((post) => isObj(post) && Object.values(post).every((n) => isInt(n, 0)));
+  if (!safeKeys(r.counts)) return false;
+  return Object.values(r.counts).every((post) => isObj(post) && safeKeys(post) && Object.values(post).every((n) => isInt(n, 0)));
 }
 
 export async function verifyResult(result) {
