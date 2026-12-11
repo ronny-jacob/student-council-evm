@@ -3,24 +3,33 @@ import { h } from '../dom.js';
 export function boothList(tally) {
   if (!tally.entries.length) return h('p', { testid: 'booth-list-empty' }, 'No results added yet.');
   return h('table', { class: 'tally', testid: 'booth-list' },
-    h('thead', {}, h('tr', {}, ['Booth', 'Unit', 'Ballots', 'Status'].map((t) => h('th', {}, t)))),
+    h('thead', {}, h('tr', {}, ['Booth', 'Unit', 'Session', 'Ballots', 'Status'].map((t) => h('th', {}, t)))),
     h('tbody', {}, tally.entries.map((e) => h('tr', {},
       h('td', {}, String(e.booth)),
       h('td', {}, String(e.unit)),
+      h('td', {}, e.sessionCode),
       h('td', { class: 'num' }, String(e.ballotsCast)),
       h('td', {}, e.status === 'flagged' ? 'flagged (not counted)' : 'counted'),
     ))),
   );
 }
 
-export function resultsView(res, anyCounted) {
+function lostList(res) {
+  if (!res.lostUnits.length) return null;
+  return h('p', { testid: 'lost-units' },
+    'Units marked lost (not counted): ',
+    res.lostUnits.map((l) => `Booth ${l.booth} unit ${l.unit}`).join(', '));
+}
+
+export function resultsView(res, anyCounted, onPrint = () => window.print()) {
   const heading = h('h2', {}, res.complete ? 'Final' : 'Provisional');
   if (!anyCounted) {
-    return h('section', { testid: 'results' }, heading, h('p', {}, 'No booths counted yet'));
+    return h('section', { testid: 'results' }, heading, h('p', {}, 'No booths counted yet'), lostList(res));
   }
   return h('section', { testid: 'results' },
     heading,
     h('p', {}, `Ballots counted so far: ${res.ballotsTotal}`),
+    lostList(res),
     res.posts.map((post) => {
       const names = post.rows.filter((r) => post.winners.includes(r.candidateId)).map((r) => r.name);
       return h('div', { class: 'card' },
@@ -41,6 +50,6 @@ export function resultsView(res, anyCounted) {
         ),
       );
     }),
-    h('button', { class: 'btn no-print', type: 'button', testid: 'print', onclick: () => window.print() }, 'Print results'),
+    h('button', { class: 'btn no-print', type: 'button', testid: 'print', onclick: onPrint }, 'Print results'),
   );
 }

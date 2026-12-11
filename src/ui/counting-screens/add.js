@@ -2,7 +2,7 @@ import { h } from '../dom.js';
 import { startScanner } from '../../qr.js';
 
 // The "add a result" form. Calls ctx.submit(...) / ctx.submitScanned(text); never touches the tally itself.
-export function addForm(config, ctx) {
+export function addForm(config, configId, ctx) {
   const num = (testid, label, extra = {}) => h('input', { type: 'text', inputmode: 'numeric', testid, 'aria-label': label, autocomplete: 'off', ...extra });
   const booth = num('add-booth', 'Booth number');
   const unit = num('add-unit', 'Unit number');
@@ -23,6 +23,8 @@ export function addForm(config, ctx) {
   const video = h('video', { class: 'qr', playsinline: true, muted: true, hidden: true, testid: 'scan-video' });
   const manualBox = h('div', { hidden: true, testid: 'manual-form' },
     h('p', {}, 'Type the numbers shown on the booth screen.'),
+    h('p', {}, 'Config ID loaded on this laptop: ', h('strong', { testid: 'manual-config-id' }, configId),
+      '. The booth screen must show the same Config ID.'),
     h('label', {}, 'Session', manualSession),
     h('label', {}, 'Ballots cast', ballots),
     countRows,
