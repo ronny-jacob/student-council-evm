@@ -141,4 +141,28 @@ describe('BoothService', () => {
     expect(svc.ballotOpen).toBe(false);
     expect((await store.get('booth')).phase).toBe('sealed');
   });
+
+  it('parallel wrong guesses cannot bypass lockout', async () => {
+    const { svc } = await fresh();
+    const wrong = await Promise.allSettled(Array.from({ length: 6 }, () => svc.unlock('0000')));
+    expect(wrong.slice(5)[0].status).toBe('rejected');
+    await expect(svc.unlock('1234')).rejects.toBeInstanceOf(PinLockedError);
+    expect(svc.ballotOpen).toBe(false);
+  });
+
+  it('parallel burst with correct PIN last is locked out', async () => {
+    const { svc } = await fresh();
+    const pins = [...Array.from({ length: 10 }, (_, i) => String(1000 + i * 7)), '1234'];
+    const r = await Promise.allSettled(pins.map((p) => svc.unlock(p)));
+    expect(r.filter((x) => x.status === 'fulfilled' && x.value === true)).toHaveLength(0);
+    expect(r[10].reason).toBeInstanceOf(PinLockedError);
+    expect(svc.ballotOpen).toBe(false);
+  });
+
+  it('recovery code works for seal and changeUnlockPin', async () => {
+    const { svc, recoveryCode } = await fresh();
+    expect(await svc.changeUnlockPin(recoveryCode, '5555')).toBe(true);
+    expect(await svc.unlock('5555')).toBe(true);
+    expect(await svc.seal(recoveryCode, { booth: 1, unit: 1 })).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+  });
 });

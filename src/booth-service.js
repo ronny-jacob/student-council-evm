@@ -36,6 +36,7 @@ export class BoothService {
   #now;
   #fails = 0;
   #lockedUntil = 0;
+  #chain = Promise.resolve();
 
   constructor(store, now) {
     this.#store = store;
@@ -77,11 +78,25 @@ export class BoothService {
     }
   }
 
+  // All PIN-taking methods run one at a time so the lock check, hash, compare and
+  // counter update are atomic with respect to each other.
+  #serial(fn) {
+    const run = this.#chain.then(fn, fn);
+    this.#chain = run.catch(() => {});
+    return run;
+  }
+
   async #check(pin, which) {
     this.#checkLock();
-    const { salt, unlockHash, closeHash } = this.state.pins;
-    const h = await hashPin(String(pin ?? ''), salt);
-    const ok = h === (which === 'unlock' ? unlockHash : closeHash);
+    const { salt, unlockHash, closeHash, recoveryHash } = this.state.pins;
+    const raw = String(pin ?? '');
+    let ok;
+    if (which === 'unlock') {
+      ok = (await hashPin(raw, salt)) === unlockHash;
+    } else {
+      const [hp, hr] = await Promise.all([hashPin(raw, salt), hashPin(normalizeRecovery(raw), salt)]);
+      ok = hp === closeHash || hr === recoveryHash;
+    }
     this.#recordResult(ok);
     return ok;
   }
@@ -118,11 +133,13 @@ export class BoothService {
     return { recoveryCode };
   }
 
-  async unlock(pin) {
+  unlock(pin) {
+    return this.#serial(async () => {
     if (!this.state || this.state.phase === 'closed') return false;
     const ok = await this.#check(pin, 'unlock');
     if (ok) this.ballotOpen = true;
     return ok;
+    });
   }
 
   async cast(selections) {
@@ -131,31 +148,38 @@ export class BoothService {
     this.state = await this.#store.update(KEY, (s) => applyBallot(s, selections));
   }
 
-  async cancelBallot(unlockPin) {
+  cancelBallot(unlockPin) {
+    return this.#serial(async () => {
     if (!this.state) return false;
     const ok = await this.#check(unlockPin, 'unlock');
     if (ok) this.ballotOpen = false;
     return ok;
+    });
   }
 
-  async resetMock(closePin) {
+  resetMock(closePin) {
+    return this.#serial(async () => {
     if (!this.state) return false;
     if (!(await this.#check(closePin, 'close'))) return false;
     this.state = await this.#store.update(KEY, (s) => resetMock(s));
     this.#refreshIntegrity();
     return true;
+    });
   }
 
-  async seal(closePin, { booth, unit }) {
+  seal(closePin, { booth, unit }) {
+    return this.#serial(async () => {
     if (!this.state) return null;
     if (!(await this.#check(closePin, 'close'))) return null;
     const sessionCode = randomCode([3, 3]);
     this.state = await this.#store.update(KEY, (s) => seal(s, { booth, unit, sessionCode }));
     this.#refreshIntegrity();
     return sessionCode;
+    });
   }
 
-  async changeUnlockPin(closePin, newPin) {
+  changeUnlockPin(closePin, newPin) {
+    return this.#serial(async () => {
     if (!this.state) return false;
     if (!(await this.#check(closePin, 'close'))) return false;
     if (!PIN_RE.test(newPin ?? '')) return false;
@@ -167,18 +191,13 @@ export class BoothService {
       pins: { ...s.pins, unlockHash: newHash },
     }));
     return true;
+    });
   }
 
-  async close(closePinOrRecovery) {
+  close(closePinOrRecovery) {
+    return this.#serial(async () => {
     if (!this.state) return false;
-    this.#checkLock();
-    const { salt, closeHash, recoveryHash } = this.state.pins;
-    const [hp, hr] = await Promise.all([
-      hashPin(String(closePinOrRecovery ?? ''), salt),
-      hashPin(normalizeRecovery(closePinOrRecovery), salt),
-    ]);
-    const ok = hp === closeHash || hr === recoveryHash;
-    this.#recordResult(ok);
+    const ok = await this.#check(closePinOrRecovery, 'close');
     if (!ok) return false;
     this.ballotOpen = false;
     const stored = await this.#store.get(KEY);
@@ -193,5 +212,6 @@ export class BoothService {
     });
     this.#refreshIntegrity();
     return true;
+    });
   }
 }

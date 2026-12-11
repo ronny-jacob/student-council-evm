@@ -37,13 +37,13 @@ export async function openStore(dbName = 'evm') {
       return reqPromise(tx.objectStore(STORE).get(key));
     },
     async put(key, value) {
-      const tx = db.transaction(STORE, 'readwrite');
+      const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
       tx.objectStore(STORE).put(value, key);
       await txDone(tx);
     },
     update(key, fn) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, 'readwrite');
+        const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
         const os = tx.objectStore(STORE);
         let next;
         tx.oncomplete = () => resolve(next);
