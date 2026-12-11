@@ -116,6 +116,9 @@ test('full booth day', async ({ page }) => {
 
   // close
   await tid(page, 'officer-menu').click();
+  await enterPin(page, '1111');
+  await expect(page.getByText('Wrong PIN')).toBeVisible();
+  await expect(tid(page, 'close-poll')).toHaveCount(0);
   await enterPin(page, '9876');
   await tid(page, 'close-poll').click();
   await expect(page.getByText('Close the poll? This cannot be undone.')).toBeVisible();
@@ -131,4 +134,42 @@ test('full booth day', async ({ page }) => {
   await expect(tid(page, 'result-qr')).toBeVisible();
   await expect(tid(page, 'manual-numbers')).toBeVisible();
   await expect(tid(page, 'manual-numbers')).toContainText('Checksum');
+});
+
+test('recovery code works where the close PIN does', async ({ page }) => {
+  await page.goto('/');
+  await tid(page, 'role-booth').click();
+  await tid(page, 'config-text').fill(fixture);
+  await tid(page, 'load-config').click();
+  await tid(page, 'unlock-pin').fill('1234');
+  await tid(page, 'close-pin').fill('9876');
+  await tid(page, 'do-setup').click();
+  const recovery = (await tid(page, 'recovery-code').innerText()).trim();
+  expect(recovery).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await tid(page, 'recovery-done').click();
+
+  // seal with the recovery code (lower case, no dash: input is normalised to upper case)
+  await tid(page, 'seal').click();
+  await tid(page, 'seal-next').click();
+  await tid(page, 'use-recovery').click();
+  await tid(page, 'recovery-input').fill(recovery.replace('-', '').toLowerCase());
+  await expect(tid(page, 'recovery-input')).toHaveValue(recovery.replace('-', ''));
+  await tid(page, 'recovery-submit').click();
+  await expect(tid(page, 'session-code')).toBeVisible();
+
+  // a wrong recovery code is refused
+  await tid(page, 'officer-menu').click();
+  await tid(page, 'use-recovery').click();
+  await tid(page, 'recovery-input').fill('ZZZZ-ZZZZ');
+  await tid(page, 'recovery-submit').click();
+  await expect(page.getByText('Wrong PIN')).toBeVisible();
+
+  // close with the recovery code
+  await tid(page, 'use-recovery').click();
+  await tid(page, 'recovery-input').fill(recovery);
+  await tid(page, 'recovery-submit').click();
+  await tid(page, 'close-poll').click();
+  await tid(page, 'confirm-close').click();
+  await expect(page.getByText('Poll closed. This cannot be reopened.')).toBeVisible();
+  await expect(tid(page, 'result-qr')).toBeVisible();
 });

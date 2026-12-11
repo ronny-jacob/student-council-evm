@@ -52,3 +52,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .fatal { min-height: 100vh; background: var(--danger); color: #fff; justify-content: center; max-width: none; text-align: center; }
 .recorded { text-align: center; padding-top: 25vh; color: var(--ok); }
 [hidden] { display: none !important; }
+.pin-box, .recovery-box { display: flex; flex-direction: column; gap: 12px; align-items: center; width: 100%; }
+.recovery-box input { text-transform: uppercase; letter-spacing: 0.15em; text-align: center; font-size: 1.5rem; max-width: 360px; }

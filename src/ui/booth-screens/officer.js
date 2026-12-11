@@ -7,7 +7,7 @@ export function promptScreen(ctx) {
   return h('main', { class: 'screen' },
     h('h1', {}, p.title),
     p.message ? h('p', { class: 'error', role: 'alert', testid: 'pin-error' }, p.message) : null,
-    pinPad({ label: p.label, onSubmit: p.onSubmit }),
+    pinPad({ label: p.label, onSubmit: p.onSubmit, allowRecovery: p.recovery }),
     h('button', { class: 'btn', type: 'button', testid: 'pin-cancel', onclick: p.onCancel }, 'Cancel'),
   );
 }
@@ -22,9 +22,9 @@ export function mockScreen(ctx) {
     flash ? h('p', { class: 'notice', role: 'status', testid: 'flash' }, flash) : null,
     h('button', { class: 'btn big', type: 'button', testid: 'officer-unlock', onclick: ctx.unlockFlow }, 'Officer: start a vote'),
     h('button', { class: 'btn', type: 'button', testid: 'show-mock-tally', onclick: () =>
-      askPin({ title: 'Mock tally', label: 'Close PIN', verifyOnly: true, onOk: () => go({ name: 'tally' }) }) }, 'Show mock tally'),
+      askPin({ title: 'Mock tally', label: 'Close PIN', recovery: true, verifyOnly: true, onOk: () => go({ name: 'tally' }) }) }, 'Show mock tally'),
     h('button', { class: 'btn', type: 'button', testid: 'reset-mock', onclick: () =>
-      askPin({ title: 'Reset mock votes', label: 'Close PIN', run: (pin) => service.resetMock(pin),
+      askPin({ title: 'Reset mock votes', label: 'Close PIN', recovery: true, run: (pin) => service.resetMock(pin),
         onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset mock votes'),
     h('button', { class: 'btn', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal booth and start real poll'),
   );
@@ -56,7 +56,7 @@ export function sealFormScreen(ctx) {
     h('button', { class: 'btn big', type: 'button', testid: 'seal-next', onclick: () => {
       const u = Number(unit.value);
       if (!Number.isInteger(u) || u < 1) { error.textContent = 'Unit must be a whole number, 1 or more.'; return; }
-      askPin({ title: 'Seal booth', label: 'Close PIN', run: (pin) => service.seal(pin, { booth: Number(booth.value), unit: u }),
+      askPin({ title: 'Seal booth', label: 'Close PIN', recovery: true, run: (pin) => service.seal(pin, { booth: Number(booth.value), unit: u }),
         onOk: () => go(null), onCancel: () => go({ name: 'seal-form' }) });
     } }, 'Continue'),
     h('button', { class: 'btn', type: 'button', onclick: () => go(null) }, 'Back'),
@@ -76,7 +76,7 @@ export function idleScreen(ctx) {
     h('p', { class: 'wait' }, 'Please wait for the officer.'),
     h('button', { class: 'btn big', type: 'button', testid: 'officer-unlock', onclick: ctx.unlockFlow }, 'Officer: start a vote'),
     h('button', { class: 'btn small', type: 'button', testid: 'officer-menu', onclick: () =>
-      ctx.askPin({ title: 'Officer menu', label: 'Close PIN', gate: true, onOk: (pin) => { ui.officerPin = pin; go({ name: 'menu' }); } }) }, 'Officer menu'),
+      ctx.askPin({ title: 'Officer menu', label: 'Close PIN', recovery: true, verifyOnly: true, gate: true, onOk: (pin) => { ui.officerPin = pin; go({ name: 'menu' }); } }) }, 'Officer menu'),
   );
 }
 

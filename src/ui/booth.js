@@ -28,10 +28,10 @@ export async function mountBooth(root, store) {
   }
 
   // Shows the PIN pad. Modes: run (service call returning truthy on success), verifyOnly (service.verifyClose), gate (no check yet).
-  function askPin({ title, label, run, verifyOnly, gate, newPin, onOk, onCancel }) {
+  function askPin({ title, label, recovery, run, verifyOnly, gate, newPin, onOk, onCancel }) {
     const back = ui.view;
     const prompt = {
-      title, label, message: null,
+      title, label, recovery, message: null,
       onCancel: onCancel ?? (() => go(back)),
       onSubmit: async (pin) => {
         try {
