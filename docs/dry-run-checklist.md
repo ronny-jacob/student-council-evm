@@ -31,11 +31,16 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 - [ ] Scan the QR codes of all 4 booths with the camera, entering each session code.
 - [ ] Also enter one booth by typing the numbers and checksum.
 - [ ] Spare unit: counting asks for confirmation and shows it separately.
+- [ ] Missing unit: add the spare's unit 2 before the failed device's unit 1. Counting stays Provisional and lists unit 1 as missing. Then add unit 1 (do not mark it lost).
 - [ ] Result changes from Provisional to Final when every booth is in.
 - [ ] Final results match the tally sheet exactly.
-- [ ] Print works.
+- [ ] Print works: header with election name, Config ID and date; session codes; signature lines.
 
-## After
+## After: reset every device
 
-- [ ] Make sure no dry-run data remains on the devices (reinstall the app if unsure), then set up fresh for polling day.
+- [ ] Each booth (all closed): "Erase this device", close PIN or recovery code, type ERASE. It returns to the role screen.
+- [ ] The spare (still in mock poll, or closed): erase it the same way.
+- [ ] Counting laptop: "Start a new count" and confirm. Booths added shows "No results added yet" and the election file stays loaded.
+- [ ] Check each booth shows the role screen; choose "Booth unit" and confirm the setup screen appears. Set up fresh for polling day (new PINs, new recovery envelopes).
+- [ ] Destroy the dry-run recovery code envelopes.
 - [ ] Note any problems and fix them before the real day.

@@ -12,6 +12,31 @@ npm run build   # writes dist/
 npm run icon    # regenerates public/icon-512.png
 ```
 
+## Election file
+
+Every device loads the same election file (JSON). Its Config ID (a hash of the file) is shown on every device and must match. See `fixtures/sample-election.json`.
+
+```json
+{
+  "electionName": "Student Council Election 2026",
+  "booths": 4,
+  "posts": [
+    { "id": "pres", "title": "President", "candidates": [
+      { "id": "pres1", "name": "Candidate A" },
+      { "id": "pres2", "name": "Candidate B", "photo": "data:image/png;base64,..." }
+    ] }
+  ]
+}
+```
+
+- Only these fields are allowed; any other field is an error.
+- `electionName`: required text.
+- `booths`: whole number from 1 to 20.
+- `posts`: at least one post. Each post has a unique `id`, a `title` and at least one candidate. Voters must choose exactly one candidate per post.
+- Candidates: a unique `id` within the post, a `name`, and an optional `photo`, which must be an embedded image starting with `data:image/` (no links: the app makes no network requests).
+- Keep ids short (like `pres1`): every post and candidate id goes into each booth's result QR code, so long ids make the code denser and harder to scan.
+- There is no NOTA ("None of the above") option, and none can be added.
+
 ## Deploy
 
 The service worker needs https, so host `dist/` on a static https host.
@@ -27,7 +52,7 @@ Install on every device the day before (see `docs/officer-guide.md`). Run `docs/
 
 The service worker serves files from its cache first, so a redeploy does not reach devices by itself.
 
-1. Change `evm-v1` to `evm-v2` (and so on) in `public/sw.js`.
+1. Bump the cache name in `public/sw.js` (currently `evm-v2`; change it to `evm-v3`, and so on).
 2. Rebuild and redeploy.
 3. On each device, while online, open the app twice.
 
