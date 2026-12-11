@@ -58,7 +58,11 @@ The service worker serves files from its cache first, so a redeploy does not rea
 
 Do this the day before at the latest. Do not update on polling day.
 
-## Docs
+## Documents
 
-- `docs/officer-guide.md`: one-page guide for volunteers
+- `docs/returning-officer-guide.md`: the whole day for the returning officer
+- `docs/officer-guide.md`: one-page guide for booth volunteers
+- `docs/agents-briefing.md`: what candidates' agents should watch, and why
+- `docs/agents-session-sheet.md`: printable sheet for agents to record session codes and totals
+- `docs/voter-card.md`: instruction card for each booth
 - `docs/dry-run-checklist.md`: full rehearsal before the day
