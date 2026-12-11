@@ -1,9 +1,11 @@
 // Booth service: persistence, PIN control, one ballot per unlock.
-// Lockout state is in memory only; nothing time-related is ever persisted.
+// The PIN lockout is persisted as { fails, locked } under 'pin-guard' so a reload cannot
+// clear it. No time is ever stored: a lock found on open is re-armed for 30 s from load.
 
 import { hashPin, randomCode, randomSalt } from './crypto.js';
 import { configId } from './config.js';
 import {
+  BallotError,
   applyBallot,
   closePoll,
   emptyCounts,
@@ -13,6 +15,8 @@ import {
 } from './booth-logic.js';
 
 const KEY = 'booth';
+const GUARD = 'pin-guard';
+const ROLE = 'role';
 const PIN_RE = /^\d{4,6}$/;
 const MAX_FAILS = 5;
 const LOCK_MS = 30_000;
@@ -49,32 +53,45 @@ export class BoothService {
   static async open(store, { now = () => Date.now() } = {}) {
     const svc = new BoothService(store, now);
     svc.state = (await store.get(KEY)) ?? null;
+    const guard = await store.get(GUARD);
+    if (guard?.locked || (guard?.fails ?? 0) >= MAX_FAILS) {
+      svc.#lockedUntil = now() + LOCK_MS;
+    } else if (Number.isInteger(guard?.fails) && guard.fails > 0) {
+      svc.#fails = guard.fails;
+    }
     svc.#refreshIntegrity();
     return svc;
+  }
+
+  #saveGuard() {
+    return this.#store.put(GUARD, { fails: this.#fails, locked: this.#lockedUntil > 0 });
   }
 
   #refreshIntegrity() {
     this.integrityError = this.state ? !isConsistent(this.state) : false;
   }
 
-  #checkLock() {
+  async #checkLock() {
     if (this.#lockedUntil) {
       const t = this.#now();
       if (t < this.#lockedUntil) throw new PinLockedError(this.#lockedUntil);
       this.#lockedUntil = 0;
       this.#fails = 0;
+      await this.#saveGuard();
     }
   }
 
-  #recordResult(ok) {
+  async #recordResult(ok) {
     if (ok) {
       this.#fails = 0;
+      await this.#saveGuard();
       return;
     }
-    this.#fails += 1;
+    // The attempt was already saved as a failure before hashing; only the lock is new.
     if (this.#fails >= MAX_FAILS) {
       this.#lockedUntil = this.#now() + LOCK_MS;
       this.#fails = 0;
+      await this.#saveGuard();
     }
   }
 
@@ -87,7 +104,10 @@ export class BoothService {
   }
 
   async #check(pin, which) {
-    this.#checkLock();
+    await this.#checkLock();
+    // Count the attempt as a failure before checking, so a reload mid-check cannot skip it.
+    this.#fails += 1;
+    await this.#saveGuard();
     const { salt, unlockHash, closeHash, recoveryHash } = this.state.pins;
     const raw = String(pin ?? '');
     let ok;
@@ -97,7 +117,7 @@ export class BoothService {
       const [hp, hr] = await Promise.all([hashPin(raw, salt), hashPin(normalizeRecovery(raw), salt)]);
       ok = hp === closeHash || hr === recoveryHash;
     }
-    this.#recordResult(ok);
+    await this.#recordResult(ok);
     return ok;
   }
 
@@ -199,6 +219,29 @@ export class BoothService {
       pins: { ...s.pins, unlockHash: newHash },
     }));
     return true;
+    });
+  }
+
+  // Returns the device to a fresh state. Allowed only before sealing (mock) or after close,
+  // never while sealed. Clears the booth record, the role and the PIN guard in one transaction.
+  erase(closePinOrRecovery) {
+    return this.#serial(async () => {
+      if (!this.state) return false;
+      if (this.state.phase === 'sealed') {
+        throw new BallotError('wrong-phase', 'Cannot erase the device while the booth is in "sealed" phase');
+      }
+      if (!(await this.#check(closePinOrRecovery, 'close'))) return false;
+      const stored = await this.#store.get(KEY);
+      if (stored?.phase === 'sealed') {
+        throw new BallotError('wrong-phase', 'Cannot erase the device while the booth is in "sealed" phase');
+      }
+      await this.#store.delete(KEY, ROLE, GUARD);
+      this.state = null;
+      this.ballotOpen = false;
+      this.integrityError = false;
+      this.#fails = 0;
+      this.#lockedUntil = 0;
+      return true;
     });
   }
 

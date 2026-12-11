@@ -41,6 +41,13 @@ export async function openStore(dbName = 'evm') {
       tx.objectStore(STORE).put(value, key);
       await txDone(tx);
     },
+    // Deletes one or more keys in a single strict readwrite transaction.
+    async delete(...keys) {
+      const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
+      const os = tx.objectStore(STORE);
+      for (const key of keys) os.delete(key);
+      await txDone(tx);
+    },
     update(key, fn) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });

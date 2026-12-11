@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { openStore } from '../src/store.js';
 import { BoothService, PinLockedError } from '../src/booth-service.js';
 import { parseConfig } from '../src/config.js';
+import { BallotError } from '../src/booth-logic.js';
 
 const config = parseConfig(readFileSync(new URL('../fixtures/sample-election.json', import.meta.url), 'utf8'));
 const sel = { pres: 'pres1', vp: 'vp2', gensec: 'gensec3', treas: 'treas1' };
@@ -180,5 +181,86 @@ describe('BoothService', () => {
     for (let i = 0; i < 5; i++) expect(await svc.verifyClose('0000')).toBe(false);
     await expect(svc.verifyClose('9876')).rejects.toBeInstanceOf(PinLockedError);
     await expect(svc.unlock('1234')).rejects.toBeInstanceOf(PinLockedError);
+  });
+
+  it('lockout survives a reopen (page reload) and re-arms 30 s from load', async () => {
+    let t = 1000;
+    const { store, svc } = await fresh({ now: () => t });
+    for (let i = 0; i < 5; i++) expect(await svc.unlock('0000')).toBe(false);
+    const guard = await store.get('pin-guard');
+    expect(guard).toEqual({ fails: 0, locked: true });
+    t += 60_000; // well past the original lock, but the reload re-arms it
+    const again = await BoothService.open(store, { now: () => t });
+    await expect(again.unlock('1234')).rejects.toBeInstanceOf(PinLockedError);
+    t += 30_001;
+    expect(await again.unlock('1234')).toBe(true);
+    expect(await store.get('pin-guard')).toEqual({ fails: 0, locked: false });
+  });
+
+  it('wrong guesses before a reload still count toward the lockout', async () => {
+    const { store, svc } = await fresh();
+    for (let i = 0; i < 3; i++) expect(await svc.unlock('0000')).toBe(false);
+    const again = await BoothService.open(store);
+    for (let i = 0; i < 2; i++) expect(await again.unlock('0000')).toBe(false);
+    await expect(again.unlock('1234')).rejects.toBeInstanceOf(PinLockedError);
+  });
+
+  it('a correct PIN resets the persisted failure count', async () => {
+    const { store, svc } = await fresh();
+    for (let i = 0; i < 4; i++) expect(await svc.unlock('0000')).toBe(false);
+    expect(await svc.unlock('1234')).toBe(true);
+    expect(await store.get('pin-guard')).toEqual({ fails: 0, locked: false });
+    const again = await BoothService.open(store);
+    for (let i = 0; i < 4; i++) expect(await again.unlock('0000')).toBe(false);
+    expect(await again.unlock('1234')).toBe(true);
+  });
+
+  it('pin-guard holds only fails and locked, no time', async () => {
+    const { store, svc } = await fresh({ now: () => 123456789 });
+    for (let i = 0; i < 5; i++) await svc.unlock('0000');
+    const json = JSON.stringify(await store.get('pin-guard'));
+    expect(Object.keys(await store.get('pin-guard')).sort()).toEqual(['fails', 'locked']);
+    expect(json).not.toContain('123');
+  });
+
+  it('erase in mock clears booth, role and pin-guard', async () => {
+    const { store, svc } = await fresh();
+    await store.put('role', 'booth');
+    await castOne(svc);
+    expect(await svc.erase('0000')).toBe(false);
+    expect(await store.get('booth')).toBeTruthy();
+    expect(await svc.erase('9876')).toBe(true);
+    expect(svc.state).toBe(null);
+    for (const k of ['booth', 'role', 'pin-guard']) expect(await store.get(k)).toBeUndefined();
+    const again = await BoothService.open(store);
+    expect(again.state).toBe(null);
+    await again.setup(config, { unlockPin: '1111', closePin: '2222' });
+    expect(again.state.ballotsCast).toBe(0);
+  });
+
+  it('erase after close works with the recovery code', async () => {
+    const { store, svc, recoveryCode } = await fresh();
+    await svc.seal('9876', { booth: 1, unit: 1 });
+    await castOne(svc);
+    expect(await svc.close('9876')).toBe(true);
+    expect(await svc.erase(recoveryCode)).toBe(true);
+    expect(await store.get('booth')).toBeUndefined();
+  });
+
+  it('erase is refused while sealed', async () => {
+    const { store, svc } = await fresh();
+    await svc.seal('9876', { booth: 1, unit: 1 });
+    await castOne(svc);
+    await expect(svc.erase('9876')).rejects.toBeInstanceOf(BallotError);
+    await expect(svc.erase('9876')).rejects.toMatchObject({ code: 'wrong-phase' });
+    expect((await store.get('booth')).ballotsCast).toBe(1);
+    expect(svc.state.phase).toBe('sealed');
+  });
+
+  it('erase shares the lockout', async () => {
+    const { svc } = await fresh();
+    for (let i = 0; i < 5; i++) expect(await svc.erase('0000')).toBe(false);
+    await expect(svc.erase('9876')).rejects.toBeInstanceOf(PinLockedError);
+    expect(svc.state).not.toBe(null);
   });
 });
