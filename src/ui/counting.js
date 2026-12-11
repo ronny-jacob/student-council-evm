@@ -136,7 +136,7 @@ export async function mountCounting(root, store) {
   }
 
   async function resolve(e, accept) {
-    if (!(await save(resolveFlag(ui.tally, e.booth, e.unit, accept)))) return;
+    if (!(await save(resolveFlag(ui.tally, e.booth, e.unit, e.sessionCode, accept)))) return;
     say(accept ? `Booth ${e.booth} unit ${e.unit} accepted and counted.` : `Booth ${e.booth} unit ${e.unit} rejected and removed.`);
     refresh();
   }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseConfig } from '../src/config.js';
 import {
-  newTally, addResult, resolveFlag, finalResults, CountError,
+  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, CountError,
 } from '../src/counting-logic.js';
 
 const config = parseConfig(readFileSync('fixtures/sample-election.json', 'utf8'));
@@ -50,9 +50,35 @@ describe('counting logic', () => {
     try { add(t, mk(1, 1, [5, 3, 2], { configId: 'other' })); } catch (e) { expect(e.code).toBe('wrong-election'); }
   });
 
-  it('duplicate booth/unit throws duplicate', () => {
+  it('duplicate booth/unit/session throws duplicate (session compared normalised)', () => {
     const t = add(newTally(config, CID), mk(1)).tally;
     try { add(t, mk(1)); throw new Error('no'); } catch (e) { expect(e.code).toBe('duplicate'); }
+    try { add(t, mk(1, 1, [5, 3, 2], { sessionCode: 'k7p42q' })); throw new Error('no'); } catch (e) { expect(e.code).toBe('duplicate'); }
+  });
+
+  it('same booth+unit with a different session code is flagged as a unit clash', () => {
+    let t = add(newTally(config, CID), mk(2, 1)).tally;
+    const r = add(t, mk(2, 1, [1, 1, 1], { sessionCode: 'M3N-55R' }), { expectedSessionCode: 'M3N-55R' });
+    expect(r.outcome).toBe('flagged');
+    expect(r.reason).toBe('unit-clash');
+    expect(r.tally.entries).toHaveLength(2);
+    const clash = r.tally.entries[1];
+    expect(clash).toMatchObject({ booth: 2, unit: 1, sessionCode: 'M3N-55R', status: 'flagged', flag: 'unit-clash' });
+    expect(r.tally.entries[0].status).toBe('counted');
+    t = r.tally;
+    expect(finalResults(t, config).ballotsTotal).toBe(10);
+    const acc = resolveFlag(t, 2, 1, 'M3N-55R', true);
+    expect(acc.entries.map((e) => e.status)).toEqual(['counted', 'counted']);
+    expect(finalResults(acc, config).ballotsTotal).toBe(13);
+    const rej = resolveFlag(t, 2, 1, 'M3N-55R', false);
+    expect(rej.entries).toHaveLength(1);
+    expect(rej.entries[0].sessionCode).toBe(SESSION);
+  });
+
+  it('session mismatch flag is marked session-mismatch', () => {
+    const r = add(newTally(config, CID), mk(1, 1, [5, 3, 2], { sessionCode: 'ABC-DEF' }));
+    expect(r.reason).toBe('session-mismatch');
+    expect(r.tally.entries[0].flag).toBe('session-mismatch');
   });
 
   it('bad counts throw bad-counts', () => {
@@ -89,14 +115,15 @@ describe('counting logic', () => {
     let f = finalResults(t, config);
     expect(f.complete).toBe(false);
     expect(f.ballotsTotal).toBe(30);
-    const acc = resolveFlag(t, 4, 1, true);
+    const acc = resolveFlag(t, 4, 1, 'ABC-DEF', true);
     expect(finalResults(acc, config).complete).toBe(true);
     expect(finalResults(acc, config).ballotsTotal).toBe(40);
-    const rej = resolveFlag(t, 4, 1, false);
+    const rej = resolveFlag(t, 4, 1, 'abcdef', false);
     expect(rej.entries.length).toBe(3);
     expect(finalResults(rej, config).complete).toBe(false);
-    expect(resolveFlag(acc, 4, 1, false)).toEqual(acc);
-    expect(resolveFlag(t, 9, 1, true)).toEqual(t);
+    expect(resolveFlag(acc, 4, 1, 'ABC-DEF', false)).toEqual(acc);
+    expect(resolveFlag(t, 9, 1, 'ABC-DEF', true)).toEqual(t);
+    expect(resolveFlag(t, 4, 1, 'ZZZ-ZZZ', true)).toEqual(t);
   });
 
   it('session comparison ignores case and dashes', () => {
@@ -120,5 +147,76 @@ describe('counting logic', () => {
     const t = add(newTally(config, CID), mk(1, 1, [1, 5, 5])).tally;
     const rows = finalResults(t, config).posts[0].rows;
     expect(rows.map((r) => r.candidateId)).toEqual(['pres2', 'pres3', 'pres1']);
+  });
+
+  it('normalizeSessionCode accepts lower case, spaces and missing dash', () => {
+    expect(normalizeSessionCode('k7p42q')).toBe('K7P-42Q');
+    expect(normalizeSessionCode(' k7p - 42q ')).toBe('K7P-42Q');
+    expect(normalizeSessionCode('K7P-42Q')).toBe('K7P-42Q');
+    expect(normalizeSessionCode('K7P42')).toBe(null);
+    expect(normalizeSessionCode('K1P-42Q')).toBe(null); // 1 is not in the alphabet
+    expect(normalizeSessionCode('')).toBe(null);
+  });
+
+  it('newTally starts with no lost units', () => {
+    expect(newTally(config, CID).lostUnits).toEqual([]);
+  });
+
+  it('a gap in unit numbers is missing and blocks final', () => {
+    let t = newTally(config, CID);
+    for (const b of [1, 2, 3, 4]) t = add(t, mk(b)).tally;
+    t = add(t, mk(2, 3), { confirmExtraUnit: true }).tally;
+    const f = finalResults(t, config);
+    expect(f.missingUnits).toEqual([{ booth: 2, unit: 2 }]);
+    expect(f.complete).toBe(false);
+  });
+
+  it('a flagged unit with no counted entry is missing', () => {
+    let t = newTally(config, CID);
+    for (const b of [1, 2, 3]) t = add(t, mk(b)).tally;
+    t = add(t, mk(4, 1, [5, 3, 2], { sessionCode: 'ABC-DEF' })).tally;
+    expect(finalResults(t, config).missingUnits).toEqual([{ booth: 4, unit: 1 }]);
+  });
+
+  it('markUnitLost acknowledges a missing unit and allows final', () => {
+    let t = newTally(config, CID);
+    for (const b of [1, 2, 3, 4]) t = add(t, mk(b)).tally;
+    t = add(t, mk(2, 3), { confirmExtraUnit: true }).tally;
+    const snap = structuredClone(t);
+    const lost = markUnitLost(t, 2, 2);
+    expect(t).toEqual(snap);
+    expect(lost.lostUnits).toEqual([{ booth: 2, unit: 2 }]);
+    const f = finalResults(lost, config);
+    expect(f.missingUnits).toEqual([]);
+    expect(f.lostUnits).toEqual([{ booth: 2, unit: 2 }]);
+    expect(f.complete).toBe(true);
+    expect(markUnitLost(lost, 2, 2)).toEqual(lost);
+  });
+
+  it('markUnitLost refuses a counted unit and bad numbers', () => {
+    const t = add(newTally(config, CID), mk(1)).tally;
+    const code = (fn) => { try { fn(); } catch (e) { return e.code; } return null; };
+    expect(code(() => markUnitLost(t, 1, 1))).toBe('not-missing');
+    expect(code(() => markUnitLost(t, 9, 1))).toBe('bad-counts');
+    expect(code(() => markUnitLost(t, 1, 0))).toBe('bad-counts');
+  });
+
+  it('adding a result for a lost unit clears the lost mark', () => {
+    let t = newTally(config, CID);
+    for (const b of [1, 2, 3, 4]) t = add(t, mk(b)).tally;
+    t = add(t, mk(2, 3), { confirmExtraUnit: true }).tally;
+    t = markUnitLost(t, 2, 2);
+    t = add(t, mk(2, 2), { confirmExtraUnit: true }).tally;
+    const f = finalResults(t, config);
+    expect(f.lostUnits).toEqual([]);
+    expect(f.complete).toBe(true);
+  });
+
+  it('tallies saved before lostUnits existed still work', () => {
+    let t = add(newTally(config, CID), mk(1)).tally;
+    delete t.lostUnits;
+    expect(finalResults(t, config).lostUnits).toEqual([]);
+    t = add(t, mk(2)).tally;
+    expect(markUnitLost(t, 3, 1).lostUnits).toEqual([{ booth: 3, unit: 1 }]);
   });
 });

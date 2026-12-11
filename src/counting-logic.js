@@ -6,13 +6,27 @@ export class CountError extends Error {
   }
 }
 
-const normalize = (s) => String(s).toUpperCase().replace(/-/g, '');
+const normalize = (s) => String(s).toUpperCase().replace(/[\s-]/g, '');
+const SESSION_RE = /^[A-Z2-9]{3}-[A-Z2-9]{3}$/;
+
+// Session codes may be typed in lower case, with spaces or without the dash.
+// Returns the canonical "ABC-DEF" form, or null if it is not a valid session code.
+export function normalizeSessionCode(input) {
+  const s = normalize(input ?? '');
+  if (s.length !== 6) return null;
+  const code = `${s.slice(0, 3)}-${s.slice(3)}`;
+  return SESSION_RE.test(code) ? code : null;
+}
+
+const sameEntry = (e, booth, unit, sessionCode) =>
+  e.booth === booth && e.unit === unit && normalize(e.sessionCode) === normalize(sessionCode);
+const lostOf = (tally) => tally.lostUnits ?? [];
 const isInt = (n, min) => Number.isInteger(n) && n >= min;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
 const same = (a, b) => a.length === b.length && a.every((k) => b.includes(k));
 
 export function newTally(config, configId) {
-  return { configId, booths: config.booths, entries: [] };
+  return { configId, booths: config.booths, entries: [], lostUnits: [] };
 }
 
 function validateCounts(tally, config, result) {
@@ -42,39 +56,75 @@ export function addResult(tally, config, result, { expectedSessionCode, confirmE
   if (result.configId !== tally.configId) {
     throw new CountError('wrong-election', 'This result belongs to a different election');
   }
-  if (tally.entries.some((e) => e.booth === result.booth && e.unit === result.unit)) {
+  // An entry is identified by booth + unit + session code.
+  if (tally.entries.some((e) => sameEntry(e, result.booth, result.unit, result.sessionCode))) {
     throw new CountError('duplicate', 'This booth and unit has already been added');
   }
   validateCounts(tally, config, result);
-  if (tally.entries.some((e) => e.booth === result.booth) && !confirmExtraUnit) {
+  // Same booth + unit but a different session: two devices may have been sealed with the same unit number.
+  const clash = tally.entries.some((e) => e.booth === result.booth && e.unit === result.unit);
+  if (!clash && tally.entries.some((e) => e.booth === result.booth) && !confirmExtraUnit) {
     return { tally, outcome: 'needs-confirmation' };
   }
-  const flagged = normalize(result.sessionCode) !== normalize(expectedSessionCode);
+  const mismatch = normalize(result.sessionCode) !== normalize(expectedSessionCode);
+  const flag = clash ? 'unit-clash' : mismatch ? 'session-mismatch' : null;
   const entry = {
     booth: result.booth,
     unit: result.unit,
     sessionCode: result.sessionCode,
     ballotsCast: result.ballotsCast,
     counts: structuredClone(result.counts),
-    status: flagged ? 'flagged' : 'counted',
+    status: flag ? 'flagged' : 'counted',
   };
+  if (flag) entry.flag = flag;
   const next = structuredClone(tally);
   next.entries.push(entry);
-  return { tally: next, outcome: flagged ? 'flagged' : 'added' };
+  // A unit that turns up after being marked lost is no longer lost.
+  next.lostUnits = lostOf(tally).filter((l) => !(l.booth === result.booth && l.unit === result.unit));
+  return flag ? { tally: next, outcome: 'flagged', reason: flag } : { tally: next, outcome: 'added' };
 }
 
-export function resolveFlag(tally, booth, unit, accept) {
-  const idx = tally.entries.findIndex((e) => e.booth === booth && e.unit === unit);
+// Records, in front of agents, that a unit's device is lost and its result will never be added.
+export function markUnitLost(tally, booth, unit) {
+  if (!isInt(booth, 1) || booth > tally.booths) throw new CountError('bad-counts', 'Booth number is out of range');
+  if (!isInt(unit, 1)) throw new CountError('bad-counts', 'Invalid unit number');
+  if (tally.entries.some((e) => e.booth === booth && e.unit === unit && e.status === 'counted')) {
+    throw new CountError('not-missing', 'This unit already has a counted result');
+  }
+  const lost = lostOf(tally);
+  if (lost.some((l) => l.booth === booth && l.unit === unit)) return tally;
+  const next = structuredClone(tally);
+  next.lostUnits = [...lost, { booth, unit }];
+  return next;
+}
+
+export function resolveFlag(tally, booth, unit, sessionCode, accept) {
+  const idx = tally.entries.findIndex((e) => sameEntry(e, booth, unit, sessionCode));
   if (idx < 0 || tally.entries[idx].status !== 'flagged') return tally;
   const next = structuredClone(tally);
-  if (accept) next.entries[idx].status = 'counted';
-  else next.entries.splice(idx, 1);
+  if (accept) {
+    next.entries[idx].status = 'counted';
+    delete next.entries[idx].flag;
+  } else {
+    next.entries.splice(idx, 1);
+  }
   return next;
 }
 
 export function finalResults(tally, config) {
   const counted = tally.entries.filter((e) => e.status === 'counted');
-  let complete = !tally.entries.some((e) => e.status === 'flagged');
+  const lostUnits = structuredClone(lostOf(tally));
+  // For each booth, every unit from 1 up to the highest unit seen must be counted or marked lost.
+  const missingUnits = [];
+  for (let b = 1; b <= tally.booths; b++) {
+    const units = tally.entries.filter((e) => e.booth === b).map((e) => e.unit);
+    const max = units.length ? Math.max(...units) : 0;
+    for (let u = 1; u <= max; u++) {
+      const ok = counted.some((e) => e.booth === b && e.unit === u) || lostUnits.some((l) => l.booth === b && l.unit === u);
+      if (!ok) missingUnits.push({ booth: b, unit: u });
+    }
+  }
+  let complete = !tally.entries.some((e) => e.status === 'flagged') && missingUnits.length === 0;
   for (let b = 1; b <= tally.booths; b++) {
     if (!counted.some((e) => e.booth === b)) complete = false;
   }
@@ -93,5 +143,5 @@ export function finalResults(tally, config) {
       .map((x) => x.r);
     return { postId: post.id, title: post.title, rows: sorted, winners, tie: winners.length > 1 };
   });
-  return { complete, ballotsTotal, posts };
+  return { complete, ballotsTotal, posts, missingUnits, lostUnits };
 }
