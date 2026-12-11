@@ -127,4 +127,18 @@ describe('BoothService', () => {
     await store.put('booth', s);
     expect((await BoothService.open(store)).integrityError).toBe(true);
   });
+
+  it('close refuses when stored record is inconsistent', async () => {
+    const { store, svc } = await fresh();
+    await svc.seal('9876', { booth: 1, unit: 1 });
+    await castOne(svc);
+    await svc.unlock('1234');
+    const s = await store.get('booth');
+    s.counts.pres.pres1 += 1;
+    await store.put('booth', s);
+    await expect(svc.close('9876')).rejects.toThrow('integrity');
+    expect(svc.integrityError).toBe(true);
+    expect(svc.ballotOpen).toBe(false);
+    expect((await store.get('booth')).phase).toBe('sealed');
+  });
 });

@@ -181,8 +181,17 @@ export class BoothService {
     this.#recordResult(ok);
     if (!ok) return false;
     this.ballotOpen = false;
+    const stored = await this.#store.get(KEY);
+    if (!stored || !isConsistent(stored)) {
+      this.state = stored ?? this.state;
+      this.integrityError = true;
+      throw new Error('integrity');
+    }
+    this.state = await this.#store.update(KEY, (s) => {
+      if (!isConsistent(s)) throw new Error('integrity');
+      return closePoll(s);
+    });
     this.#refreshIntegrity();
-    this.state = await this.#store.update(KEY, (s) => closePoll(s));
     return true;
   }
 }
