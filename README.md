@@ -74,6 +74,7 @@ Do this the day before at the latest. Do not update on polling day.
 
 ## Documents
 
+- `docs/quick-guide.md`: **start here**, the whole process on one page, for everyone
 - `docs/returning-officer-guide.md`: the whole day for the returning officer
 - `docs/election-file-guide.md`: how to create, check and load the election file
 - `docs/officer-guide.md`: one-page guide for booth volunteers

@@ -1,0 +1,73 @@
+# How our digital election works: the whole day on one page
+
+**App:** https://ronny-jacob.github.io/student-council-evm/
+**You need:** 4 phones or tablets (one per booth), 1 spare, 1 laptop for counting.
+
+---
+
+## 1. A week before: make the ballot
+
+*Returning officer*
+
+1. Open the app and tap **Create election file**.
+2. Type the election name, then add the candidates under each post. A photo is optional.
+3. Tap **Preview ballot** and check every name.
+4. Tap **Save election file**. **Write down the code it shows** (the Config ID).
+5. Send the file to every booth phone and the counting laptop, for example by WhatsApp (attach it as a Document) or email.
+
+## 2. The day before: install and rehearse
+
+1. On every device, open the app link **while online**. Open it twice. After that it works without internet.
+2. Do a full practice run with a few test votes (see `dry-run-checklist.md`).
+3. Afterwards, wipe each booth with **Erase this device**, and the laptop with **Start a new count**.
+
+## 3. Polling morning: set up each booth
+
+*Booth officer, with candidates' agents watching*
+
+1. Tap **Booth unit**, load the election file, then tap **Load election**. Check the code matches the one written down.
+2. Set two PINs:
+   - the **unlock PIN**, for letting each voter in;
+   - the **close PIN**, for the officer only.
+3. The app shows a **recovery code**. Write it on paper, seal it in an envelope and give it to the returning officer.
+4. **Test it:** cast one practice vote, then tap **Show mock tally** to see it counted. Then tap **Reset mock votes**. Agents check that everything is back to zero.
+5. Tap **Seal booth and start real poll** and choose the booth number. **Agents write down the session code** shown on screen.
+
+## 4. Voting
+
+1. The officer checks the student's name on the list, taps **Officer: start a vote** and enters the unlock PIN.
+2. The student votes alone: one candidate for each post, then **Cast my vote**.
+3. "Your vote has been recorded" appears. Next voter.
+
+The screen shows only how many people have voted, never who is winning.
+
+## 5. Closing
+
+1. The officer taps **Officer menu**, enters the close PIN, taps **Close poll**, then **Confirm**.
+2. The booth shows its totals and a QR code. **Agents check the session code matches theirs and take a photo.**
+3. Take the device to the counting table.
+
+## 6. Counting
+
+*Returning officer, with agents watching*
+
+1. On the laptop, tap **Counting station** and load the same election file.
+2. For each booth: type the booth number and the session code the agents wrote down, then tap **Scan QR** and hold the booth's screen up to the camera. If the camera won't work, tap **Type numbers** instead.
+3. If the app flags something, the officer and agents check together, then tap **Accept** or **Reject**.
+4. When all 4 booths are in, the result says **Final** and shows the winners.
+5. Tap **Print results**. The returning officer and agents sign it. **That signed page is the official result.**
+
+---
+
+## If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| A voter walks away mid-vote | The officer taps **Officer: cancel ballot**. Nothing is counted. |
+| Wrong PIN typed 5 times | Wait 30 seconds and try again. |
+| Officer forgets the close PIN | The returning officer opens that booth's recovery envelope in front of agents. |
+| A booth phone dies | Set up the spare in front of agents. Choose the same booth number and **unit 2**. Both devices are counted. |
+| The screen turns red | Stop using that booth. Call the returning officer. |
+| The result shows a tie | The app does not break ties. The council decides under its own rules. |
+
+More detail: `returning-officer-guide.md` (whole day), `officer-guide.md` (booth volunteers), `agents-briefing.md` (agents), `voter-card.md` (voters).
