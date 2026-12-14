@@ -43,7 +43,19 @@ Every device loads the same election file (JSON). Its Config ID (a hash of the f
 
 The service worker needs https, so host `dist/` on a static https host.
 
-- GitHub Pages: push the contents of `dist/` to a `gh-pages` branch and enable Pages for that branch.
+Live app: **https://ronny-jacob.github.io/student-council-evm/** (served from the `gh-pages` branch).
+
+To publish a new version to GitHub Pages (never on polling day):
+
+```bash
+npm test && npx playwright test && npm run build
+cd dist && touch .nojekyll && git init -q -b gh-pages && git add -A && git commit -q -m "Publish app" \
+  && git push -f https://github.com/ronny-jacob/student-council-evm.git gh-pages && rm -rf .git
+```
+
+Pushing to `main` does not change the live app; only this step does. After publishing, open the app once on every device while online so it picks up the new version.
+
+Other hosts:
 - Or upload `dist/` to any static https host.
 
 `dist/` contains `index.html`, `sw.js`, `manifest.webmanifest` and `icon-512.png`.
