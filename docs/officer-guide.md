@@ -20,18 +20,18 @@ Purpose: how to run a booth on polling day. For: booth volunteers. Read it the d
 
 ## Setting up a booth device
 
-1. Choose "Booth unit". Load the election file.
+1. Choose "Booth unit". Choose the election file: it loads at once. Check the Config ID.
 2. Set an unlock PIN and a close PIN. Only the officer knows the close PIN.
 3. The recovery code is shown once only. Write it down, tick the box, seal it in an envelope and hand it to the returning officer.
-4. Do the mock poll in front of the agents: cast a test vote, choose "Show mock tally", then "Reset mock votes". The zero check is "All counts are zero" and the mock tally showing 0.
+4. Do the mock poll in front of the agents. The screen lists the 4 steps: cast a test vote, choose "Show mock tally", then "Reset mock votes", then seal. The zero check is "All counts are zero" and the mock tally showing 0.
 5. Choose "Seal booth and start real poll": enter the booth number and unit number (1 for the main device). If test votes are left, the app asks you to confirm they may be erased.
-6. **Note the session code shown at sealing.** Agents write it down too. It is needed at counting. Ballots cast must show 0.
+6. **Note the session code shown at sealing** (in the big box on screen). Agents write it down too. It is needed at counting. Ballots cast must show 0.
 
 ## During polling
 
 1. Place the device so the voter's screen is private but you can reach it. Keep it on charge.
 2. If a voter saw the unlock PIN, choose "Officer menu" (close PIN), then "Change unlock PIN".
-3. Five wrong PINs lock the device for 30 seconds, even after a reload.
+3. After the 3rd wrong PIN the screen warns how many tries are left. Five wrong PINs lock the device for 30 seconds, even after a reload; the screen counts down.
 4. If the close PIN is lost, ask the returning officer to open the envelope in front of agents. Choose "Use recovery code".
 5. If a voter walks away, choose "Officer: cancel ballot" and enter the unlock PIN. Nothing is recorded.
 6. If the screen says **"Your vote could not be recorded"**, the vote was not counted. Call the returning officer before the voter tries again.

@@ -35,7 +35,7 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 ## During polling
 
 - **Red screen** ("Stored counts are inconsistent"): stop that booth. Follow "If the screen turns red" in the officer guide: show the INVALID numbers to agents, then clear site data and set the booth up again with the next unit number.
-- **Lockout:** five wrong PINs lock the device for 30 seconds, even after a reload. Wait. Do not keep guessing.
+- **Lockout:** after the 3rd wrong PIN the screen warns how many tries are left. Five wrong PINs lock the device for 30 seconds, even after a reload; the screen counts down and says when it can be used again. Wait. Do not keep guessing.
 - **Dead device:** use the spare.
   1. Set up the spare if needed, then seal it with the failed booth's number and the **next unused unit number** (for example Booth 2, unit 2).
   2. Do the zero check in front of agents: Ballots cast shows 0.
@@ -52,17 +52,18 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 
 ## Counting
 
-1. On the counting laptop choose "Counting station", load the same election file and check the Config ID.
-2. For each booth unit, in the "Add a result" form:
-   - type Booth and Unit;
+1. On the counting laptop choose "Counting station", choose the same election file (it loads at once) and check the Config ID. The file box then folds into one line; "Change election file" opens it again.
+2. For each booth unit, in the "Add a booth result" form:
+   - read the booth and unit number on the booth phone, and find that row on the agents' sheet;
    - type the **session code the agents recorded** for that unit (from their sheet, not from the device);
-   - choose "Scan QR" and scan the closed booth's code, or choose "Type numbers" and type the numbers and checksum.
+   - choose "Scan QR" and hold the booth phone up to the camera. The booth and unit come from the QR code. Or choose "Type numbers instead" and type the booth, unit, numbers and checksum.
+   - Amber messages need a decision; green ones are news. The form clears after each result.
 3. **Flags.** A flagged unit is not counted until you press "Accept" or "Reject", in front of agents.
    - **Session mismatch:** the booth's session code differs from the agents' record. The device may have been reset.
    - **Two devices, same unit number:** the app says they may have been sealed with the same unit. Resolve it in front of agents.
    - **Extra unit** (for example a spare): the app asks "Add as extra unit". Check it is real, then add it.
    - **Missing unit:** the app says the unit has no counted result. Wait for it, or choose "Mark unit lost (in front of agents)", then "Mark lost". Its votes are not counted.
-4. The result says "Provisional" until every unit is in or marked lost, then "Final".
+4. The result says "Provisional" while anything is missing or flagged. When every unit is in, check the agents' sheets: was any spare device sealed? If every device is added, choose "Yes, every device is added: declare the final result", then "Declare final result", in front of agents. Only then does it say "Final", show winners and offer printing. If anything is added afterwards, it goes back to "Provisional".
 5. **Ties** are flagged with "TIE". The app does not decide them. Settle a tie under the council's own rules.
 6. Choose "Print results". Check the election name, Config ID, date and session codes. You and the agents sign the printed page.
 

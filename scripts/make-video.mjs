@@ -131,7 +131,9 @@ await shot(maker, 'Preview ballot shows exactly what voters will see. Nothing is
 await maker.getByTestId('cancel-ballot').click();
 const dl = maker.waitForEvent('download');
 await maker.getByTestId('save').click();
-fixture = readFileSync(await (await dl).path(), 'utf8');
+const fileOnDisk = `${OUT}student-council-election-2026.json`;
+await (await dl).saveAs(fileOnDisk);
+fixture = readFileSync(fileOnDisk, 'utf8');
 config = parseConfig(fixture);
 POSTS = config.posts.map((p) => p.id);
 await shot(maker, 'Save. The file downloads. Write down its Config ID, then send the file to every booth and the counting laptop.', { highlight: maker.getByTestId('saved-config-id'), secs: 8 });
@@ -146,9 +148,8 @@ await booth.goto(BASE);
 part = 'Part 1 · Setting up a booth';
 await shot(booth, 'Open the app on the booth device and choose Booth.', { highlight: tid(booth, 'role-booth'), who: 'Booth officer' });
 await tid(booth, 'role-booth').click();
-await tid(booth, 'config-text').fill(fixture);
-await shot(booth, 'Load the election file: pick it, or paste its text.', { highlight: tid(booth, 'load-config') });
-await tid(booth, 'load-config').click();
+await shot(booth, 'Choose the election file. It loads at once.', { highlight: tid(booth, 'config-file') });
+await tid(booth, 'config-file').setInputFiles(fileOnDisk);
 await shot(booth, 'Check that the Config ID matches the one written down when the file was saved.', { highlight: tid(booth, 'config-id') });
 await tid(booth, 'unlock-pin').fill(UNLOCK);
 await tid(booth, 'close-pin').fill(CLOSE);
@@ -236,19 +237,17 @@ const lap = await countCtx.newPage();
 await lap.goto(BASE);
 part = 'Part 6 · Counting';
 await tid(lap, 'role-counting').click();
-await tid(lap, 'config-text').fill(fixture);
-await shot(lap, 'On the counting laptop, choose Counting and load the same election file.', { highlight: tid(lap, 'load-config'), who: 'Returning officer, with agents watching' });
-await tid(lap, 'load-config').click();
+await shot(lap, 'On the counting laptop, choose Counting and choose the same election file.', { highlight: tid(lap, 'config-file'), who: 'Returning officer, with agents watching' });
+await tid(lap, 'config-file').setInputFiles(fileOnDisk);
+await shot(lap, 'Once loaded, the file box folds into one line. Check the Config ID.', { highlight: tid(lap, 'loaded-config-id') });
 
 async function enter(booth, unit, session) {
-  await tid(lap, 'add-booth').fill(String(booth));
-  await tid(lap, 'add-unit').fill(String(unit));
   await tid(lap, 'expected-session').fill(session);
 }
 await enter(1, 1, session1);
-await shot(lap, "For each booth, type the booth and unit, and the session code from the agents' sheet.", { highlight: tid(lap, 'expected-session') });
+await shot(lap, "For each booth phone, type the session code from the agents' sheet for that booth and unit.", { highlight: tid(lap, 'expected-session') });
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r1));
-await shot(lap, "Then scan the booth's QR code. The app checks it is the right election, booth and session.", { highlight: tid(lap, 'add-message') });
+await shot(lap, 'Then tap Scan QR and hold the booth phone up to the camera. The booth and unit come from the QR code; the app checks the election and session.', { highlight: tid(lap, 'add-message') });
 await shot(lap, 'Until every booth is in, the results say Provisional.', { highlight: tid(lap, 'results').getByRole('heading', { name: 'Provisional' }) });
 
 const mk = async (booth, sessionCode, v) => {
@@ -269,7 +268,10 @@ await shot(lap, 'Officer and agents check the device and the sheets together, th
 await tid(lap, 'accept-flag').click();
 await enter(4, 1, r4.sessionCode);
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r4));
-await shot(lap, 'With all four booths counted, the results turn Final and show the winner for each post.', { highlight: tid(lap, 'results').getByRole('heading', { name: 'Final' }), secs: 8 });
+await shot(lap, "With every booth in, the officer checks the agents' sheets for any spare device, then declares the result final in front of agents.", { highlight: tid(lap, 'declare-final'), secs: 7 });
+await tid(lap, 'declare-final').click();
+await tid(lap, 'confirm-declare').click();
+await shot(lap, 'Now the results say Final and show the winner for each post.', { highlight: tid(lap, 'results').getByRole('heading', { name: 'Final' }), secs: 8 });
 await tid(lap, 'results').getByRole('table').first().scrollIntoViewIfNeeded();
 await shot(lap, 'A tie is never broken by the app. It is flagged for the council to decide under its own rules.', { secs: 6 });
 

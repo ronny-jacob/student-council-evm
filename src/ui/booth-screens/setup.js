@@ -46,7 +46,6 @@ export function setupScreen(ctx) {
 
   return h('main', { class: 'screen' },
     h('h1', {}, 'Booth setup'),
-    h('p', {}, 'Load the election file.'),
     ...loader.nodes, pinSection,
     h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: ctx.changeRole }, 'Change role'),
   );

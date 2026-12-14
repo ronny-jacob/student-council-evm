@@ -25,7 +25,7 @@
 
 *Booth officer, with candidates' agents watching*
 
-1. Tap **Booth unit**, load the election file, then tap **Load election**. Check the code matches the one written down.
+1. Tap **Booth unit** and choose the election file. It loads at once. Check the code matches the one written down.
 2. Set two PINs:
    - the **unlock PIN**, for letting each voter in;
    - the **close PIN**, for the officer only.
@@ -51,10 +51,10 @@ The screen shows only how many people have voted, never who is winning.
 
 *Returning officer, with agents watching*
 
-1. On the laptop, tap **Counting station** and load the same election file.
-2. For each booth: type the booth number and the session code the agents wrote down, then tap **Scan QR** and hold the booth's screen up to the camera. If the camera won't work, tap **Type numbers** instead.
-3. If the app flags something, the officer and agents check together, then tap **Accept** or **Reject**.
-4. When all 4 booths are in, the result says **Final** and shows the winners.
+1. On the laptop, tap **Counting station** and choose the same election file.
+2. For each booth phone: type the session code the agents wrote down for it, then tap **Scan QR** and hold the phone up to the camera. The laptop reads the booth and unit from the QR code. If the camera won't work, tap **Type numbers instead**.
+3. If the app flags something (an amber message), the officer and agents check together, then tap **Accept** or **Reject**.
+4. When every booth is in, the officer checks the agents' sheets for any spare phone, then taps **Yes, every device is added: declare the final result**. The result now says **Final** and shows the winners.
 5. Tap **Print results**. The returning officer and agents sign it. **That signed page is the official result.**
 
 ---
@@ -64,7 +64,7 @@ The screen shows only how many people have voted, never who is winning.
 | Problem | What to do |
 |---|---|
 | A voter walks away mid-vote | The officer taps **Officer: cancel ballot**. Nothing is counted. |
-| Wrong PIN typed 5 times | Wait 30 seconds and try again. |
+| Wrong PIN typed 5 times | The screen counts down 30 seconds, then says you can try again. It warns you after the 3rd wrong try. |
 | Officer forgets the close PIN | The returning officer opens that booth's recovery envelope in front of agents. |
 | A booth phone dies | Set up the spare in front of agents. Choose the same booth number and **unit 2**. Both devices are counted. |
 | The screen turns red | Stop using that booth. Call the returning officer. |

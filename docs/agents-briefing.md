@@ -14,4 +14,4 @@ You are there to make sure the count is fair. Keep the session sheet (`docs/agen
    - Any flag (session mismatch, two devices with the same unit number, extra or missing unit) must be decided in front of you. Do not let it be settled out of sight.
    - Compare each unit's numbers with your photo.
    - A tie is flagged. The council's own rules decide it, not the app.
-   - The result says "Provisional" until every unit is in, then "Final". Sign only the final printed record, after checking its election name, Config ID and session codes.
+   - The result says "Provisional" until every unit is in **and** the officer declares it final. Before that, check with the officer that every device on your sheet, including any spare, has been added. Sign only the final printed record, after checking its election name, Config ID and session codes.

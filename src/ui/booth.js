@@ -1,6 +1,7 @@
 // Booth controller: owns the in-memory UI state and routes to screen renderers.
 // Ballot selections live only in `ui.ballot` and are dropped after cast or cancel.
 
+import { setChildren } from './dom.js';
 import { BoothService, PinLockedError } from '../booth-service.js';
 import { BallotError } from '../booth-logic.js';
 import { buildResult } from '../result.js';
@@ -22,6 +23,12 @@ const lockMessage = (err) =>
 
 export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
   const service = await BoothService.open(store);
+  // Says at once when the keypad has just locked, and warns before it does.
+  const wrongMessage = () => {
+    if (service.lockedUntil) return lockMessage({ retryAt: service.lockedUntil });
+    const left = service.triesLeft;
+    return left <= 2 ? `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left before a 30-second wait.` : WRONG;
+  };
   const ui = { view: null, prompt: null, ballot: null, officerPin: null, flash: null };
   let renderToken = 0;
   let left = false;
@@ -61,6 +68,20 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
     return render();
   }
 
+  // While the keypad is locked, the message counts down every second, then says it can be used again.
+  function startLockCountdown(prompt) {
+    if (prompt.countdown) return;
+    prompt.countdown = setInterval(() => {
+      if (left || ui.prompt !== prompt) { clearInterval(prompt.countdown); return; }
+      const until = service.lockedUntil;
+      prompt.message = until ? lockMessage({ retryAt: until }) : 'You can try again now.';
+      if (!until) { clearInterval(prompt.countdown); prompt.countdown = null; }
+      // Only the message changes: re-rendering would wipe digits being typed and reset the officer timer.
+      const el = root.querySelector('[data-testid="pin-error"]');
+      if (el) el.textContent = prompt.message;
+    }, 1000);
+  }
+
   // Shows the PIN pad. Modes: run (service call returning truthy on success), verifyOnly (service.verifyClose), gate (no check yet).
   function askPin({ title, label, recovery, run, verifyOnly, gate, newPin, onOk, onCancel, onIntegrityScreen = false }) {
     const back = ui.view;
@@ -76,10 +97,14 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
           let result = true;
           if (verifyOnly) result = await service.verifyClose(pin);
           else if (run) result = await run(pin);
-          if (!result) { prompt.message = WRONG; return render(); }
+          if (!result) {
+            prompt.message = wrongMessage();
+            if (service.lockedUntil) startLockCountdown(prompt);
+            return render();
+          }
           await onOk(gate ? pin : result);
         } catch (err) {
-          if (err instanceof PinLockedError) { prompt.message = lockMessage(err); return render(); }
+          if (err instanceof PinLockedError) { prompt.message = lockMessage(err); startLockCountdown(prompt); return render(); }
           if (err?.message === 'integrity') { ui.prompt = null; return render(); }
           ui.flash = 'Something went wrong. Call the returning officer.';
           ui.officerPin = null;
@@ -189,7 +214,7 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
     } else if (ui.prompt) el = promptScreen(ctx);
     else el = await viewScreen();
     if (token === renderToken && !left) {
-      root.replaceChildren(el);
+      setChildren(root, el);
       armOfficerTimer();
     }
   }

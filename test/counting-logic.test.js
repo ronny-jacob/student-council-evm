@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseConfig } from '../src/config.js';
 import {
-  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, CountError,
+  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, CountError, declareFinal,
 } from '../src/counting-logic.js';
 
 const config = parseConfig(readFileSync('fixtures/sample-election.json', 'utf8'));
@@ -218,5 +218,43 @@ describe('counting logic', () => {
     expect(finalResults(t, config).lostUnits).toEqual([]);
     t = add(t, mk(2)).tally;
     expect(markUnitLost(t, 3, 1).lostUnits).toEqual([{ booth: 3, unit: 1 }]);
+  });
+});
+
+describe('declaring the result final', () => {
+  const four = () => {
+    let t = newTally(config, CID);
+    for (let b = 1; b <= 4; b++) t = add(t, mk(b)).tally;
+    return t;
+  };
+
+  it('is complete but not final until the returning officer declares it', () => {
+    const t = four();
+    expect(finalResults(t, config)).toMatchObject({ complete: true, final: false });
+    expect(finalResults(declareFinal(t, config), config)).toMatchObject({ complete: true, final: true });
+  });
+
+  it('cannot be declared while results are missing or flagged', () => {
+    let t = newTally(config, CID);
+    t = add(t, mk(1)).tally;
+    expect(() => declareFinal(t, config)).toThrow(CountError);
+    for (let b = 2; b <= 4; b++) t = add(t, mk(b)).tally;
+    t = add(t, mk(4, 2, [1, 1, 1], { sessionCode: 'ZZZ-ZZZ' }), { confirmExtraUnit: true }).tally; // mismatch: flagged
+    expect(() => declareFinal(t, config)).toThrow(CountError);
+  });
+
+  it('goes back to provisional when anything changes afterwards', () => {
+    const d = declareFinal(four(), config);
+    const spare = add(d, mk(4, 2, [1, 1, 1], { sessionCode: 'Q2W-E3R' }), { expectedSessionCode: 'Q2W-E3R', confirmExtraUnit: true }).tally;
+    expect(finalResults(spare, config).final).toBe(false);
+    expect(finalResults(markUnitLost(d, 2, 2), config).final).toBe(false);
+    // resolving a flag clears a declaration (forced here: a flagged tally cannot normally be declared)
+    const flagged = add(d, mk(3, 2, [1, 1, 1], { sessionCode: 'ZZZ-ZZZ' }), { confirmExtraUnit: true }).tally;
+    expect(resolveFlag({ ...flagged, declared: true }, 3, 2, 'ZZZ-ZZZ', true).declared).toBeUndefined();
+    expect(resolveFlag({ ...flagged, declared: true }, 3, 2, 'ZZZ-ZZZ', false).declared).toBeUndefined();
+    // a result that only asks for confirmation changes nothing
+    const asks = add(d, mk(1, 2, [1, 1, 1], { sessionCode: 'Q2W-E3R' }), { expectedSessionCode: 'Q2W-E3R' });
+    expect(asks.outcome).toBe('needs-confirmation');
+    expect(asks.tally).toBe(d);
   });
 });

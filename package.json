@@ -12,7 +12,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "e2e": "playwright test",
-    "icon": "node scripts/make-icon.js"
+    "icon": "node scripts/make-icon.js",
+    "simulate": "node scripts/simulate.mjs"
   },
   "keywords": [],
   "author": "",

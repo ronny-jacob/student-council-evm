@@ -139,3 +139,13 @@ Approved by the user on 2026-12-14. Hand-writing JSON is the wrong job for a stu
 - **Save:** downloads `<election-name>.json`, then shows the Config ID large, with "Download again", "Copy file text" and, where the device supports it, "Share" (for sending by WhatsApp, email and so on).
 - **Draft:** kept on the device (key `draft`) after every change, so a reload loses nothing. "Open a saved file" loads an existing election file back into the form for edits; "Start over" clears the form after a confirm.
 - **Unchanged:** booths and the counting laptop still load the file as before. The JSON format and README documentation stay for technical readers.
+
+## Addendum (2026-12-14): Changes from the full-day simulation
+
+A scripted run of the whole day (create the file on a phone, 4 booths, 300 voters, a spare device, a lockout, a lost close PIN, camera scanning and one typed result; `npm run simulate`) matched every count to the votes cast. It also found these, now changed:
+
+- **Bugs fixed:** the 5th wrong PIN said "Try again" instead of showing the lock; a stray "null" appeared beside "Start a new count". Empty parts are now dropped everywhere through one `setChildren` helper.
+- **Spare devices and "Final":** the laptop cannot know a spare exists until its result arrives, so with every booth in it said "Final" before a spare (Booth 4 unit 2) had been added. Now "every result in" only offers the officer a declaration ("Yes, every device is added: declare the final result"), made after checking the agents' sheets. Only a declared result says Final, marks winners and ties, and can be printed. Any later change (a new unit, a flag decision, a unit marked lost) makes it Provisional again.
+- **Scan first:** for a scan, the officer types only the agents' session code; booth and unit come from the QR code. Typed entry still asks for booth and unit. The form clears after each result. Messages that need a decision are amber; news is green.
+- **Loading the file:** picking the file loads it at once (pasting text still needs "Load election"). On the counting laptop the file box then folds into one line with "Change election file".
+- **Booth screens:** the mock poll lists its 4 steps; the sealed and closed screens show the session code large, labelled for agents; the closed screen leads with the QR code for the counting table; the ballot says "Tap one name, then Next"; wrong PINs warn from the 3rd try and the lock counts down, then says "You can try again now."

@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, setChildren } from './dom.js';
 import { newDraft, draftProblems, draftToConfig, configToDraft, moveItem } from '../election-draft.js';
 import { parseConfig, configId } from '../config.js';
 import { shrinkPhoto } from '../photo.js';
@@ -34,7 +34,7 @@ export async function mountCreate(root, store, { onLeave }) {
 
   function refreshStatus() {
     const problems = draftProblems(draft);
-    problemsBox.replaceChildren(
+    setChildren(problemsBox, 
       problems.length
         ? h('div', {}, h('strong', {}, 'Still to do before saving:'), h('ul', {}, problems.map((p) => h('li', {}, p))))
         : h('strong', { class: 'ok-text' }, 'Ready to save.'),
@@ -309,7 +309,7 @@ export async function mountCreate(root, store, { onLeave }) {
       h('p', {}, 'The file ', h('strong', { testid: 'saved-name' }, s.name), ' should now be in this device\'s downloads. If it is not, tap Download again.'),
       h('p', {}, 'Write down this Config ID. Every booth and the counting laptop must show the same code after loading the file:'),
       h('p', { class: 'code', testid: 'saved-config-id' }, s.id),
-      h('p', { class: 'help' }, 'Next: send this file to each booth device and the counting laptop (for example by WhatsApp, email or a USB stick). On each one choose its role, tap "Load election" with this file, and check the Config ID.'),
+      h('p', { class: 'help' }, 'Next: send this file to each booth device and the counting laptop (for example by WhatsApp, email or a USB stick). On each one choose its role, choose this file (it loads at once), and check the Config ID.'),
       note,
       canShare ? h('button', { class: 'btn big', type: 'button', testid: 'share', onclick: async () => {
         try {
@@ -346,7 +346,7 @@ export async function mountCreate(root, store, { onLeave }) {
   function render() {
     if (left) return;
     const screen = ui.view === 'preview' ? previewScreen() : ui.view === 'saved' ? savedScreen() : editScreen();
-    root.replaceChildren(screen);
+    setChildren(root, screen);
     if (ui.view === 'edit') refreshStatus();
     if (ui.focus) {
       root.querySelector(`[data-testid="${ui.focus}"]`)?.focus();

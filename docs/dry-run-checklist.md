@@ -17,7 +17,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 - [ ] Seal each booth with its booth and unit number. Note each session code.
 - [ ] Cast the scripted votes exactly as on the tally sheet.
 - [ ] Reload the page in the middle of a ballot: the voter returns to a safe state and no vote is lost or doubled.
-- [ ] Wrong PIN 5 times: 30 second lockout works.
+- [ ] Wrong PIN 5 times: a warning after the 3rd, then a 30 second countdown, then "You can try again now."
 
 ## Spare device and recovery
 
@@ -29,11 +29,11 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 
 - [ ] Close every booth. Photograph each tally screen.
 - [ ] Counting laptop: load the same election file.
-- [ ] Scan the QR codes of all 4 booths with the camera, entering each session code.
+- [ ] Scan the QR codes of all 4 booths with the camera, typing only each session code from the agents' sheet first.
 - [ ] Also enter one booth by typing the numbers and checksum.
 - [ ] Spare unit: counting asks for confirmation and shows it separately.
 - [ ] Missing unit: add the spare's unit 2 before the failed device's unit 1. Counting stays Provisional and lists unit 1 as missing. Then add unit 1 (do not mark it lost).
-- [ ] Result changes from Provisional to Final when every booth is in.
+- [ ] With every booth in, the result stays Provisional and asks you to declare it. Declaring it (in front of agents) turns it Final and shows Print.
 - [ ] Final results match the tally sheet exactly.
 - [ ] Print works: header with election name, Config ID and date; session codes; signature lines.
 

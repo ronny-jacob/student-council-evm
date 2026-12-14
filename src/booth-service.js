@@ -42,6 +42,15 @@ export class BoothService {
   #lockedUntil = 0;
   #chain = Promise.resolve();
 
+  // For messages only: how many wrong PINs are left before the 30 s lock, and when a lock ends.
+  get triesLeft() {
+    return MAX_FAILS - this.#fails;
+  }
+
+  get lockedUntil() {
+    return this.#lockedUntil > this.#now() ? this.#lockedUntil : 0;
+  }
+
   constructor(store, now) {
     this.#store = store;
     this.#now = now;

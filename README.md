@@ -10,6 +10,7 @@ npm test        # unit tests (vitest)
 npm run e2e     # browser tests (Playwright)
 npm run build   # writes dist/
 npm run icon    # regenerates public/icon-512.png
+npm run simulate  # whole election day, 300 voters, checked against every vote (needs `npm run preview` running and ffmpeg); writes sim/report.md
 ```
 
 ## Election file

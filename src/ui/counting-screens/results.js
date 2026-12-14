@@ -21,26 +21,32 @@ function lostList(res) {
     res.lostUnits.map((l) => `Booth ${l.booth} unit ${l.unit}`).join(', '));
 }
 
-export function resultsView(res, anyCounted, onPrint = () => window.print()) {
-  const heading = h('h2', {}, res.complete ? 'Final' : 'Provisional');
+export function resultsView(res, anyCounted, onPrint = () => window.print(), onDeclare = () => {}) {
+  const heading = h('h2', {}, res.final ? 'Final' : 'Provisional');
   if (!anyCounted) {
     return h('section', { testid: 'results' }, heading, h('p', {}, 'No booths counted yet'), lostList(res));
   }
   return h('section', { testid: 'results' },
     heading,
-    h('p', {}, `Ballots counted so far: ${res.ballotsTotal}`),
+    h('p', {}, res.final ? `Ballots counted: ${res.ballotsTotal}` : `Ballots counted so far: ${res.ballotsTotal}`),
     lostList(res),
+    res.complete && !res.final
+      ? h('div', { class: 'card declare no-print', testid: 'declare-card' },
+        h('p', {}, h('strong', {}, 'Every result that has arrived is counted.')),
+        h('p', {}, 'Before declaring the result, check the agents\' sheets: has every device been added, including any spare device used at a booth?'),
+        h('button', { class: 'btn big primary', type: 'button', testid: 'declare-final', onclick: onDeclare }, 'Yes, every device is added: declare the final result'))
+      : null,
     res.posts.map((post) => {
       const names = post.rows.filter((r) => post.winners.includes(r.candidateId)).map((r) => r.name);
       return h('div', { class: 'card' },
         h('h3', {}, post.title),
-        res.complete && post.tie
+        res.final && post.tie
           ? h('p', { class: 'tie', role: 'alert', testid: 'tie' }, `TIE: ${names.join(', ')}`)
           : null,
         h('table', { class: 'tally' },
           h('thead', {}, h('tr', {}, h('th', {}, 'Candidate'), h('th', {}, 'Votes'), h('th', {}, ''))),
           h('tbody', {}, post.rows.map((r) => {
-            const win = res.complete && !post.tie && post.winners.includes(r.candidateId);
+            const win = res.final && !post.tie && post.winners.includes(r.candidateId);
             return h('tr', { class: win ? 'winner' : null },
               h('td', {}, r.name),
               h('td', { class: 'num' }, String(r.votes)),
@@ -50,6 +56,6 @@ export function resultsView(res, anyCounted, onPrint = () => window.print()) {
         ),
       );
     }),
-    h('button', { class: 'btn no-print', type: 'button', testid: 'print', onclick: onPrint }, 'Print results'),
+    res.final ? h('button', { class: 'btn big no-print', type: 'button', testid: 'print', onclick: onPrint }, 'Print results') : null,
   );
 }

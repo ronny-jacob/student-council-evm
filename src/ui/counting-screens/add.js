@@ -6,7 +6,7 @@ export function addForm(config, configId, ctx) {
   const num = (testid, label, extra = {}) => h('input', { type: 'text', inputmode: 'numeric', testid, 'aria-label': label, autocomplete: 'off', ...extra });
   const booth = num('add-booth', 'Booth number');
   const unit = num('add-unit', 'Unit number');
-  const expected = h('input', { type: 'text', testid: 'expected-session', 'aria-label': 'Session code the agents recorded', autocomplete: 'off', autocapitalize: 'characters' });
+  const expected = h('input', { type: 'text', id: 'expected-session', testid: 'expected-session', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'like K7P-42Q' });
   const manualSession = h('input', { type: 'text', testid: 'manual-session', 'aria-label': 'Session code', autocomplete: 'off' });
   const ballots = num('manual-ballots', 'Ballots cast');
   const checksum = h('input', { type: 'text', testid: 'manual-checksum', 'aria-label': 'Checksum', autocomplete: 'off' });
@@ -20,9 +20,14 @@ export function addForm(config, configId, ctx) {
     }),
   ]);
 
-  const video = h('video', { class: 'qr', playsinline: true, muted: true, hidden: true, testid: 'scan-video' });
-  const manualBox = h('div', { hidden: true, testid: 'manual-form' },
-    h('p', {}, 'Type the numbers shown on the booth screen.'),
+  const video = h('video', { class: 'qr', playsinline: true, muted: true, testid: 'scan-video' });
+  const stopBtn = h('button', { class: 'btn small', type: 'button', testid: 'stop-scan', onclick: () => stopScan() }, 'Stop camera');
+  const scanBox = h('div', { class: 'scan-box', hidden: true },
+    h('p', { class: 'help' }, 'Hold the booth phone\'s QR code up to this laptop\'s camera.'), video, stopBtn);
+  const manualBox = h('div', { hidden: true, testid: 'manual-form', class: 'manual-form' },
+    h('p', {}, 'Type the numbers exactly as the booth screen shows them.'),
+    h('label', {}, 'Booth', booth),
+    h('label', {}, 'Unit', unit),
     h('p', {}, 'Config ID loaded on this laptop: ', h('strong', { testid: 'manual-config-id' }, configId),
       '. The booth screen must show the same Config ID.'),
     h('label', {}, 'Session', manualSession),
@@ -38,12 +43,13 @@ export function addForm(config, configId, ctx) {
   function stopScan() {
     if (stop) stop();
     stop = null;
-    video.hidden = true;
+    scanBox.hidden = true;
   }
 
   async function startScan() {
+    if (!ctx.checkCode(expected.value)) return;
     manualBox.hidden = true;
-    video.hidden = false;
+    scanBox.hidden = false;
     let done = false;
     try {
       const abort = new AbortController();
@@ -56,8 +62,8 @@ export function addForm(config, configId, ctx) {
       stop = () => { abort.abort(); stopper(); };
       if (done) stopScan();
     } catch {
-      video.hidden = true;
-      ctx.say('The camera could not start. Use manual entry instead.');
+      scanBox.hidden = true;
+      ctx.warn('The camera could not start. Tap "Type numbers instead".');
     }
   }
 
@@ -76,20 +82,25 @@ export function addForm(config, configId, ctx) {
     });
   }
 
+  // After a result is added, every field is cleared so nothing carries over to the next booth.
   function clearManual() {
-    for (const el of [manualSession, ballots, checksum, ...Object.values(counts)]) el.value = '';
+    for (const el of [expected, booth, unit, manualSession, ballots, checksum, ...Object.values(counts)]) el.value = '';
+    manualBox.hidden = true;
   }
 
-  const root = h('section', { class: 'card' },
-    h('h2', {}, 'Add a result'),
-    h('label', {}, 'Booth', booth),
-    h('label', {}, 'Unit', unit),
-    h('label', {}, 'Session code the agents recorded for this unit', expected),
+  const root = h('section', { class: 'card add-result' },
+    h('h2', {}, 'Add a booth result'),
+    h('ol', { class: 'steps' },
+      h('li', {}, 'On the booth phone, read its booth and unit number.'),
+      h('li', {}, 'Find that row on the agents\' sheet and type its session code below.'),
+      h('li', {}, 'Tap Scan QR and hold the booth phone up to the camera.')),
+    h('label', { for: 'expected-session' }, 'Session code from the agents\' sheet'),
+    expected,
     h('div', { class: 'row' },
-      h('button', { class: 'btn', type: 'button', testid: 'scan', onclick: startScan }, 'Scan QR'),
-      h('button', { class: 'btn', type: 'button', testid: 'manual', onclick: showManual }, 'Type numbers'),
+      h('button', { class: 'btn big', type: 'button', testid: 'scan', onclick: startScan }, 'Scan QR'),
+      h('button', { class: 'btn', type: 'button', testid: 'manual', onclick: showManual }, 'Type numbers instead'),
     ),
-    video,
+    scanBox,
     manualBox,
   );
   return { root, clearManual, stopScan, header };

@@ -9,14 +9,20 @@ async function openCounting(page) {
   await tid(page, 'role-counting').click();
   await tid(page, 'config-text').fill(fixtureText);
   await tid(page, 'load-config').click();
-  await expect(tid(page, 'config-id')).toBeVisible();
+  await expect(tid(page, 'loaded-config-id')).toBeVisible();
+}
+
+// The officer confirms from the agents' sheets that no spare device is still to come.
+async function declare(page) {
+  await tid(page, 'declare-final').click();
+  await tid(page, 'confirm-declare').click();
 }
 
 async function addManual(page, result, { expected = result.sessionCode, tamper = false, session = result.sessionCode } = {}) {
-  await tid(page, 'add-booth').fill(String(result.booth));
-  await tid(page, 'add-unit').fill(String(result.unit));
   await tid(page, 'expected-session').fill(expected);
   await tid(page, 'manual').click();
+  await tid(page, 'add-booth').fill(String(result.booth));
+  await tid(page, 'add-unit').fill(String(result.unit));
   for (const [post, cs] of Object.entries(result.counts)) {
     for (const [cand, n] of Object.entries(cs)) {
       await tid(page, `count-${post}-${cand}`).fill(String(tamper && post === 'pres' && cand === 'pres1' ? n + 1 : n));
@@ -26,6 +32,7 @@ async function addManual(page, result, { expected = result.sessionCode, tamper =
   await tid(page, 'manual-session').fill(session);
   await tid(page, 'manual-checksum').fill(result.checksum.toLowerCase());
   await tid(page, 'manual-submit').click();
+  await expect(tid(page, 'add-message')).not.toBeEmpty(); // wait for this submission's outcome
 }
 
 test('manual entry of 4 booths gives final results', async ({ page }) => {
@@ -39,8 +46,18 @@ test('manual entry of 4 booths gives final results', async ({ page }) => {
       await expect(tid(page, 'results')).not.toContainText('Winner');
     }
   }
+  // every booth is in, but Final needs the officer's declaration
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
+  await expect(tid(page, 'results')).not.toContainText('Winner');
+  await expect(tid(page, 'print')).toHaveCount(0);
+  await tid(page, 'declare-final').click();
+  await tid(page, 'cancel-declare').click();
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
+  await declare(page);
   await expect(tid(page, 'results').getByRole('heading', { name: 'Final' })).toBeVisible();
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(5); // header + 4
+  await page.reload();
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Final' })).toBeVisible();
   const row = tid(page, 'results').getByRole('row', { name: /^President Candidate A/ });
   await expect(row).toContainText('12');
   await expect(row).toContainText('Winner');
@@ -50,7 +67,7 @@ test('wrong checksum is refused', async ({ page }) => {
   await openCounting(page);
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }), { tamper: true });
   await expect(tid(page, 'add-message')).toContainText("don't match the checksum");
-  const cid = (await tid(page, 'config-id').innerText()).trim();
+  const cid = (await tid(page, 'loaded-config-id').innerText()).trim();
   await expect(tid(page, 'manual-config-id')).toHaveText(cid);
   await expect(tid(page, 'add-message')).toContainText(`Config ID on the booth screen is ${cid}`);
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
@@ -99,7 +116,7 @@ test('reload keeps the tally', async ({ page }) => {
   await addManual(page, await makeResult({ booth: 2, sessionCode: 'K7P-42R' }));
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(3);
   await page.reload();
-  await expect(tid(page, 'config-id')).toBeVisible();
+  await expect(tid(page, 'loaded-config-id')).toBeVisible();
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(3);
 });
 
@@ -108,6 +125,8 @@ test('a tie is shown only when final', async ({ page }) => {
   for (let booth = 1; booth <= 4; booth++) {
     await addManual(page, await makeResult({ booth, sessionCode: 'K7P-42Q', votes: [2, 2, 1] }));
   }
+  await expect(tid(page, 'tie')).toHaveCount(0);
+  await declare(page);
   await expect(tid(page, 'tie').first()).toContainText('President Candidate A');
   await expect(tid(page, 'tie').first()).toContainText('President Candidate B');
 });
@@ -118,6 +137,7 @@ test('loading a different election asks before clearing results', async ({ page 
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
   const modified = fixtureText.replace('Student Council Election 2026', 'Another Election');
   const loadModified = async () => {
+    await tid(page, 'change-election').click();
     await tid(page, 'config-text').fill(modified);
     await tid(page, 'load-config').click();
   };
@@ -125,50 +145,59 @@ test('loading a different election asks before clearing results', async ({ page 
   await expect(tid(page, 'add-message')).toContainText('This will clear 1 booth result(s) already entered. Continue?');
   await tid(page, 'cancel-replace-config').click();
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
-  await expect(tid(page, 'election-name')).toHaveText('Student Council Election 2026');
+  await expect(tid(page, 'loaded-config-id')).toBeVisible();
+  await expect(tid(page, 'config-text')).toBeHidden(); // file box folded away again
+  await expect(page.locator('.loaded-bar')).toContainText('Student Council Election 2026');
   await loadModified();
   await tid(page, 'confirm-replace-config').click();
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
-  await expect(tid(page, 'election-name')).toHaveText('Another Election');
+  await expect(page.locator('.loaded-bar')).toContainText('Another Election');
 });
 
 test('reloading the same election keeps the tally without asking', async ({ page }) => {
   await openCounting(page);
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await tid(page, 'change-election').click();
   await tid(page, 'load-config').click();
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
   await expect(page.getByTestId('confirm-replace-config')).toHaveCount(0);
 });
 
-async function typeHeader(page, booth, unit, expected) {
-  await tid(page, 'add-booth').fill(booth);
-  await tid(page, 'add-unit').fill(unit);
+async function typeCode(page, expected) {
   await tid(page, 'expected-session').fill(expected);
 }
-const scan = (page, result) => page.evaluate((t) => window.__evmTestScan(t), encodeResult(result));
+const scan = async (page, result) => {
+  await page.evaluate((t) => window.__evmTestScan(t), encodeResult(result));
+  await expect(tid(page, 'add-message')).not.toBeEmpty();
+};
 
 test('scan with a blank expected session is refused', async ({ page }) => {
   await openCounting(page);
-  await typeHeader(page, '1', '1', '');
+  await typeCode(page, '');
+  await tid(page, 'scan').click();
+  await expect(tid(page, 'add-message')).toContainText("session code from the agents' sheet");
+  await expect(tid(page, 'scan-video')).toBeHidden(); // camera does not start without it
   await scan(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
   await expect(tid(page, 'add-message')).toContainText('session code');
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
 });
 
-test('scan for a different booth than typed is refused', async ({ page }) => {
+test('a scan takes booth and unit from the QR code and clears the form after', async ({ page }) => {
   await openCounting(page);
-  await typeHeader(page, '1', '1', 'K7P-42Q');
-  await scan(page, await makeResult({ booth: 2, sessionCode: 'K7P-42Q' }));
-  await expect(tid(page, 'add-message')).toContainText('This QR is for Booth 2 unit 1, but you entered Booth 1 unit 1.');
-  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(0);
+  await typeCode(page, 'K7P-42Q');
+  await scan(page, await makeResult({ booth: 3, sessionCode: 'K7P-42Q' }));
+  await expect(tid(page, 'add-message')).toContainText('Added booth 3 unit 1');
+  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
+  await expect(tid(page, 'expected-session')).toHaveValue('');
 });
 
-test('scan with matching booth and expected session is added', async ({ page }) => {
+test('a scan whose session code differs from the sheet is flagged', async ({ page }) => {
   await openCounting(page);
-  await typeHeader(page, '3', '1', 'K7P-42Q');
-  await scan(page, await makeResult({ booth: 3, sessionCode: 'K7P-42Q' }));
-  await expect(tid(page, 'add-message')).toContainText('Added');
-  await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
+  await typeCode(page, 'K7P-42Q');
+  await scan(page, await makeResult({ booth: 2, sessionCode: 'M3N-55R' }));
+  await expect(tid(page, 'add-message')).toContainText("Session code doesn't match");
+  await expect(tid(page, 'add-message')).toHaveClass(/alert-box/);
+  await expect(tid(page, 'flag-card')).toBeVisible();
 });
 
 test('a failed save is reported and rolled back', async ({ page }) => {
@@ -200,7 +229,9 @@ test('a bad manual session code is refused', async ({ page }) => {
 test('a missing unit blocks Final until marked lost', async ({ page }) => {
   await openCounting(page);
   for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: 'K7P-42Q' }));
+  await declare(page);
   await expect(tid(page, 'results').getByRole('heading', { name: 'Final' })).toBeVisible();
+  // a spare turns up after the declaration: back to provisional
   await addManual(page, await makeResult({ booth: 2, unit: 3, sessionCode: 'M3N-55R' }));
   await tid(page, 'confirm-extra').click();
   await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
@@ -212,6 +243,7 @@ test('a missing unit blocks Final until marked lost', async ({ page }) => {
   await expect(tid(page, 'add-message')).toContainText('in front of the candidate agents');
   await tid(page, 'confirm-mark-lost').click();
   await expect(tid(page, 'missing-unit')).toHaveCount(0);
+  await declare(page);
   await expect(tid(page, 'results').getByRole('heading', { name: 'Final' })).toBeVisible();
   await expect(tid(page, 'lost-units')).toContainText('Booth 2 unit 2');
   await page.reload();
@@ -255,7 +287,7 @@ test('start a new count clears results but keeps the election; change role only 
   await tid(page, 'new-count').click();
   await tid(page, 'confirm-new-count').click();
   await expect(tid(page, 'booth-list-empty')).toBeVisible();
-  await expect(tid(page, 'election-name')).toHaveText('Student Council Election 2026');
+  await expect(page.locator('.loaded-bar')).toContainText('Student Council Election 2026');
   // the same booth and unit can be added again
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
   await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
@@ -268,15 +300,17 @@ test('start a new count clears results but keeps the election; change role only 
   await page.reload();
   await expect(tid(page, 'role-booth')).toBeVisible();
   await tid(page, 'role-counting').click();
-  await expect(tid(page, 'config-id')).toHaveCount(0); // election file was cleared too
+  await expect(tid(page, 'loaded-config-id')).toHaveCount(0); // election file was cleared too
+  await expect(tid(page, 'config-text')).toBeVisible();
 });
 
 test('printed record has a header, session codes and signature lines', async ({ page }) => {
   await openCounting(page);
   for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: `K7P-42${'QRST'[booth - 1]}` }));
+  await declare(page);
   await expect(tid(page, 'print-header')).toBeHidden();
   await expect(tid(page, 'signatures')).toBeHidden();
-  const cid = (await tid(page, 'config-id').innerText()).trim();
+  const cid = (await tid(page, 'loaded-config-id').innerText()).trim();
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   await page.emulateMedia({ media: 'print' });
   await expect(tid(page, 'print-header')).toBeVisible();
@@ -286,7 +320,8 @@ test('printed record has a header, session codes and signature lines', async ({ 
   await expect(tid(page, 'signatures')).toContainText('Returning officer');
   await expect(tid(page, 'signatures')).toContainText('Candidate agents');
   await expect(tid(page, 'booth-list')).toContainText('K7P-42T');
-  await expect(tid(page, 'add-booth')).toBeHidden();
+  await expect(tid(page, 'expected-session')).toBeHidden();
+  await expect(tid(page, 'declare-card')).toHaveCount(0);
   await expect(tid(page, 'add-message')).toBeHidden();
   await expect(tid(page, 'print')).toBeHidden();
   await expect(tid(page, 'new-count')).toBeHidden();
@@ -298,4 +333,45 @@ test('printed record has a header, session codes and signature lines', async ({ 
     };
   }));
   expect(stored).not.toMatch(/Printed|20\d\d-\d\d|\d{1,2}\/\d{1,2}\/\d{2,4}/);
+});
+
+test('a spare waiting for "Add as extra unit" blocks and undoes the declaration', async ({ page }) => {
+  await openCounting(page);
+  for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: 'K7P-42Q' }));
+  // the spare is scanned before declaring: no declaring until it is decided
+  await tid(page, 'expected-session').fill('M3N-55R');
+  await scan(page, await makeResult({ booth: 2, unit: 2, sessionCode: 'M3N-55R' }));
+  await expect(tid(page, 'confirm-extra')).toBeVisible();
+  await expect(tid(page, 'declare-final')).toHaveCount(0);
+  await tid(page, 'cancel-extra').click();
+  await expect(tid(page, 'declare-final')).toBeVisible();
+  await declare(page);
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Final' })).toBeVisible();
+  // the spare turns up after declaring: back to provisional, even if the officer cancels
+  await tid(page, 'expected-session').fill('M3N-55R');
+  await scan(page, await makeResult({ booth: 2, unit: 2, sessionCode: 'M3N-55R' }));
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
+  await expect(tid(page, 'print')).toHaveCount(0);
+  await tid(page, 'cancel-extra').click();
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
+  await page.reload();
+  await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
+});
+
+test('a provisional printout says so and has no signature lines', async ({ page }) => {
+  await openCounting(page);
+  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await page.emulateMedia({ media: 'print' });
+  await expect(tid(page, 'print-header')).toContainText('PROVISIONAL: not the official result');
+  await expect(tid(page, 'signatures')).toBeHidden();
+});
+
+test('a missing session code does not hide a half-typed manual form', async ({ page }) => {
+  await openCounting(page);
+  await tid(page, 'manual').click();
+  await tid(page, 'add-booth').fill('2');
+  await tid(page, 'scan').click();
+  await expect(tid(page, 'add-booth')).toHaveValue('2');
+  await expect(tid(page, 'add-booth')).toBeVisible();
 });

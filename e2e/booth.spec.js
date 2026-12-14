@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const fixture = readFileSync(new URL('../fixtures/sample-election.json', import.meta.url), 'utf8');
 const POSTS = ['pres', 'vp', 'gensec', 'treas'];
@@ -373,4 +374,52 @@ test('integrity failure shows stored numbers as INVALID behind the close PIN', a
   await expect(tid(page, 'result-qr')).toHaveCount(0);
   await tid(page, 'stored-numbers-back').click();
   await expect(tid(page, 'integrity-error')).toBeVisible();
+});
+
+test('picking the election file loads it at once', async ({ page }) => {
+  await page.goto('/');
+  await tid(page, 'role-booth').click();
+  await tid(page, 'config-file').setInputFiles(fileURLToPath(new URL('../fixtures/sample-election.json', import.meta.url)));
+  await expect(tid(page, 'config-id')).toBeVisible();
+  await expect(tid(page, 'unlock-pin')).toBeVisible();
+});
+
+test('the mock poll lists its steps and the ballot says what to do', async ({ page }) => {
+  await setupBooth(page);
+  await expect(tid(page, 'mock-steps').getByRole('listitem')).toHaveCount(4);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await expect(tid(page, 'ballot-hint')).toHaveText('Tap one name, then Next.');
+  for (const post of POSTS.slice(0, 3)) {
+    await tid(page, `candidate-${post}1`).click();
+    await tid(page, 'next').click();
+  }
+  await expect(tid(page, 'ballot-hint')).toHaveText('Tap one name, then Review.');
+});
+
+test('wrong PINs warn before the lock, and the lock counts down then lifts', async ({ page }) => {
+  await page.clock.install();
+  await setupBooth(page);
+  await tid(page, 'officer-unlock').click();
+  for (let i = 1; i <= 5; i++) {
+    await enterPin(page, '1111');
+    const msg = i < 3 ? 'Wrong PIN. Try again.' : i === 3 ? "Wrong PIN. 2 tries left" : i === 4 ? "Wrong PIN. 1 try left" : 'Too many wrong PINs. Try again in 30 s.';
+    await expect(tid(page, 'pin-error')).toContainText(msg);
+  }
+  await tid(page, 'pin-1').click(); // digits typed during the lock survive the countdown
+  await page.clock.runFor(10_000);
+  await expect(tid(page, 'pin-error')).toContainText('Try again in 20 s.');
+  await expect(tid(page, 'pin-dots')).toHaveText('●');
+  await tid(page, 'pin-back').click(); // erase it before the real PIN
+  await page.clock.runFor(21_000);
+  await expect(tid(page, 'pin-error')).toHaveText('You can try again now.');
+  await enterPin(page, '1234');
+  await expect(tid(page, 'candidate-pres1')).toBeVisible();
+});
+
+test('the sealed and closed screens show the session code large', async ({ page }) => {
+  await setupBooth(page);
+  await sealBooth(page);
+  await expect(page.locator('.big-code')).toHaveText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
+  await expect(page.locator('.code-box')).toContainText('agents: write this down');
 });

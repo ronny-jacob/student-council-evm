@@ -79,6 +79,7 @@ export function addResult(tally, config, result, { expectedSessionCode, confirmE
   if (flag) entry.flag = flag;
   const next = structuredClone(tally);
   next.entries.push(entry);
+  delete next.declared; // anything new makes the result provisional again
   // A unit that turns up after being marked lost is no longer lost.
   next.lostUnits = lostOf(tally).filter((l) => !(l.booth === result.booth && l.unit === result.unit));
   return flag ? { tally: next, outcome: 'flagged', reason: flag } : { tally: next, outcome: 'added' };
@@ -95,6 +96,7 @@ export function markUnitLost(tally, booth, unit) {
   if (lost.some((l) => l.booth === booth && l.unit === unit)) return tally;
   const next = structuredClone(tally);
   next.lostUnits = [...lost, { booth, unit }];
+  delete next.declared;
   return next;
 }
 
@@ -102,6 +104,7 @@ export function resolveFlag(tally, booth, unit, sessionCode, accept) {
   const idx = tally.entries.findIndex((e) => sameEntry(e, booth, unit, sessionCode));
   if (idx < 0 || tally.entries[idx].status !== 'flagged') return tally;
   const next = structuredClone(tally);
+  delete next.declared;
   if (accept) {
     next.entries[idx].status = 'counted';
     delete next.entries[idx].flag;
@@ -143,5 +146,15 @@ export function finalResults(tally, config) {
       .map((x) => x.r);
     return { postId: post.id, title: post.title, rows: sorted, winners, tie: winners.length > 1 };
   });
-  return { complete, ballotsTotal, posts, missingUnits, lostUnits };
+  // complete: every result that has arrived is counted. final: the returning officer has also
+  // confirmed, from the agents' sheets, that no device (such as a spare) is still to come.
+  const final = complete && tally.declared === true;
+  return { complete, final, ballotsTotal, posts, missingUnits, lostUnits };
+}
+
+// The returning officer declares the result final after checking the agents' sheets for
+// spare devices: the laptop cannot know about a spare that has not been added yet.
+export function declareFinal(tally, config) {
+  if (!finalResults(tally, config).complete) throw new CountError('not-complete', 'Some results are missing or flagged');
+  return { ...structuredClone(tally), declared: true };
 }

@@ -26,6 +26,7 @@ export function ballotScreen(ctx) {
     mockBanner(ctx),
     h('p', { class: 'progress' }, `Post ${b.step + 1} of ${posts.length}`),
     h('h1', {}, post.title),
+    h('p', { class: 'help', testid: 'ballot-hint' }, `Tap one name, then ${last || b.fromReview ? 'Review' : 'Next'}.`),
     h('div', { role: 'radiogroup', 'aria-label': post.title, class: 'cards' }, cards),
     h('div', { class: 'row' },
       h('button', { class: 'btn', type: 'button', testid: 'back', disabled: b.step === 0, onclick: () => { b.step -= 1; rerender(); } }, 'Back'),

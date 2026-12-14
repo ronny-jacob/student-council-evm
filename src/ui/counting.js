@@ -1,13 +1,13 @@
 // Counting station controller: loads the election, collects booth results, shows live results.
 // The tally (and expected session codes) are persisted after every change.
 
-import { h } from './dom.js';
+import { h, setChildren } from './dom.js';
 import { configLoader } from './config-loader.js';
 import { addForm } from './counting-screens/add.js';
 import { boothList, resultsView } from './counting-screens/results.js';
 import { parseConfig, configId } from '../config.js';
 import {
-  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, CountError,
+  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, CountError, declareFinal,
 } from '../counting-logic.js';
 import { decodeResult, verifyResult, ResultError } from '../result.js';
 
@@ -26,11 +26,13 @@ const RESULT_MESSAGES = {
   'not-closed': 'That booth has not been closed yet.',
 };
 const SAVE_FAILED = 'Could not save this result. Do not reload. Call the returning officer.';
-const SESSION_MESSAGE = "Enter the session code the agents recorded for this unit (like K7P-42Q) before adding it.";
+const SESSION_MESSAGE = "First type the session code from the agents' sheet for this booth unit (like K7P-42Q).";
+const MANUAL_HEADER_MESSAGE = "Type the booth number, unit number and the session code from the agents' sheet.";
 const MANUAL_SESSION_MESSAGE = 'Type the session code shown on the booth screen (like K7P-42Q).';
 const CLASH_MESSAGE = (r) => `Booth ${r.booth} unit ${r.unit} already has a result with a different session code. `
   + 'Two devices may have been sealed with the same unit number. Resolve in front of agents.';
-const MISMATCH_MESSAGE = "Session code doesn't match what agents recorded: possible reset. Resolve in front of agents.";
+const MISMATCH_MESSAGE = (r) => `Session code doesn't match what agents recorded for Booth ${r.booth} unit ${r.unit}: possible reset. `
+  + `First check the code was typed from the Booth ${r.booth} unit ${r.unit} row of the agents' sheet. Resolve in front of agents.`;
 
 export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
   const ui = { config: null, id: null, tally: null, expected: {}, pending: null };
@@ -50,12 +52,17 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
     h('p', { class: 'signature' }, ' '),
   );
   const workArea = h('div', { class: 'work', hidden: true });
+  const loadedBar = h('div', { class: 'card loaded-bar no-print', hidden: true });
+  let loaderBox; // set once the loader exists, below
   let form = null;
 
   // Print-only header. The date is rendered at print time only and never stored.
   function updatePrintHeader() {
-    if (!ui.config) return printHeader.replaceChildren();
-    printHeader.replaceChildren(
+    if (!ui.config) return setChildren(printHeader);
+    const final = ui.tally ? finalResults(ui.tally, ui.config).final : false;
+    signatures.hidden = !final;
+    setChildren(printHeader,
+      final ? null : h('p', { class: 'tie' }, 'PROVISIONAL: not the official result. Do not sign.'),
       h('h1', {}, `Election results: ${ui.config.electionName}`),
       h('p', {}, `Config ID: ${ui.id}`),
       h('p', {}, `Printed on: ${new Date().toLocaleDateString()}`),
@@ -76,7 +83,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
   // "Change role" only while nothing has been counted; "Start a new count" once an election is loaded.
   function renderControls() {
     const empty = !ui.tally || (ui.tally.entries.length === 0 && (ui.tally.lostUnits ?? []).length === 0);
-    controls.replaceChildren(
+    setChildren(controls, 
       ui.tally ? h('button', { class: 'btn', type: 'button', testid: 'new-count', onclick: askNewCount }, 'Start a new count') : null,
       empty ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change role') : null,
     );
@@ -86,7 +93,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
     try {
       await store.delete('role', 'tally', 'expected-sessions', 'counting-config');
     } catch {
-      say(SAVE_FAILED);
+      warn(SAVE_FAILED);
       return;
     }
     leave();
@@ -94,7 +101,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
 
   function askNewCount() {
     const n = ui.tally.entries.length;
-    say(`This clears ${n} booth result(s) and all expected session codes. Continue?`,
+    warn(`This clears ${n} booth result(s) and all expected session codes. Continue?`,
       h('button', { class: 'btn danger', type: 'button', testid: 'confirm-new-count', onclick: async () => {
         if (!(await save(newTally(ui.config, ui.id), {}))) return;
         ui.pending = null;
@@ -111,18 +118,20 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
       if (ui.id !== id && n > 0) {
         const old = { config: ui.config, id: ui.id };
         loader.showConfig(old.config, old.id);
-        say(`This will clear ${n} booth result(s) already entered. Continue?`,
+        warn(`This will clear ${n} booth result(s) already entered. Continue?`,
           h('button', { class: 'btn danger', type: 'button', testid: 'confirm-replace-config', onclick: async () => {
             loader.showConfig(config, id);
             await applyConfig(config, id, raw);
             say('Election replaced. Tally cleared.');
           } }, 'Clear and load'),
-          h('button', { class: 'btn small', type: 'button', testid: 'cancel-replace-config', onclick: () => say('Kept the current election and results.') }, 'Cancel'));
+          h('button', { class: 'btn small', type: 'button', testid: 'cancel-replace-config', onclick: () => { loaderBox.hidden = true; say('Kept the current election and results.'); } }, 'Cancel'));
         return;
       }
       await applyConfig(config, id, raw);
     },
   });
+
+  loaderBox = h('div', { class: 'no-print' }, ...loader.nodes);
 
   async function applyConfig(config, id, raw) {
     const prev = { tally: ui.tally, expected: ui.expected, config: ui.config, id: ui.id };
@@ -143,7 +152,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
       } else {
         workArea.hidden = true;
       }
-      say(SAVE_FAILED);
+      warn(SAVE_FAILED);
       return;
     }
     showWork();
@@ -171,20 +180,36 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
       ui.tally = prev.tally;
       ui.expected = prev.expected;
       refresh();
-      say(SAVE_FAILED);
+      warn(SAVE_FAILED);
       return false;
     }
   }
 
+  // say: neutral news (green). warn: something needs attention or a decision (amber).
   function say(text, ...extra) {
-    message.replaceChildren(text, ...extra);
+    message.className = 'notice no-print';
+    setChildren(message, text, ...extra);
+  }
+  function warn(text, ...extra) {
+    message.className = 'alert-box no-print';
+    setChildren(message, text, ...extra);
+    // A question can sit far above the button that asked it: bring it into view.
+    if (extra.length) {
+      message.scrollIntoView?.({ block: 'center' });
+      message.querySelector('button')?.focus();
+    }
   }
 
   function showWork() {
     form?.stopScan();
-    form = addForm(ui.config, ui.id, { say, submit, submitManual, submitScanned });
+    form = addForm(ui.config, ui.id, { say, warn, checkCode, submit, submitManual, submitScanned });
+    loaderBox.hidden = true;
+    setChildren(loadedBar,
+      h('p', {}, 'Election: ', h('strong', {}, ui.config.electionName), ' · Config ID: ', h('strong', { testid: 'loaded-config-id' }, ui.id)),
+      h('button', { class: 'btn small', type: 'button', testid: 'change-election', onclick: () => { loaderBox.hidden = false; } }, 'Change election file'));
+    loadedBar.hidden = false;
     form.root.classList.add('no-print');
-    workArea.replaceChildren(
+    setChildren(workArea, 
       printHeader,
       form.root, message, flags, missingBox,
       h('h2', {}, 'Booths added'), listBox,
@@ -197,24 +222,26 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
 
   function refresh() {
     const { tally, config } = ui;
-    const res = finalResults(tally, config);
+    const found = finalResults(tally, config);
+    // While a result waits for "Add as extra unit", nothing can be declared, shown as final or printed.
+    const res = ui.pending ? { ...found, complete: false, final: false } : found;
     updatePrintHeader();
     renderControls();
-    listBox.replaceChildren(boothList(tally));
-    resultsBox.replaceChildren(resultsView(res, tally.entries.some((e) => e.status === 'counted'), () => {
+    setChildren(listBox, boothList(tally));
+    setChildren(resultsBox, resultsView(res, tally.entries.some((e) => e.status === 'counted'), () => {
       updatePrintHeader();
       window.print();
-    }));
-    flags.replaceChildren(...tally.entries.filter((e) => e.status === 'flagged').map((e) => h('div', { class: 'card flag', testid: 'flag-card' },
+    }, askDeclare));
+    setChildren(flags, ...tally.entries.filter((e) => e.status === 'flagged').map((e) => h('div', { class: 'card flag', testid: 'flag-card' },
       h('p', {}, `Booth ${e.booth} unit ${e.unit} is flagged.`),
       e.flag === 'unit-clash' ? h('p', {}, CLASH_MESSAGE(e)) : null,
-      h('p', {}, 'Session code the agents recorded: ',
+      h('p', {}, 'Session code typed from the agents\' sheet: ',
         h('strong', { testid: 'flag-expected' }, ui.expected[key(e.booth, e.unit, e.sessionCode)] ?? 'not recorded')),
       h('p', {}, 'Session code in the result: ', h('strong', { testid: 'flag-received' }, e.sessionCode)),
       h('button', { class: 'btn primary', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
       h('button', { class: 'btn danger', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, 'Reject'),
     )));
-    missingBox.replaceChildren(...res.missingUnits.map(({ booth, unit }) => {
+    setChildren(missingBox, ...res.missingUnits.map(({ booth, unit }) => {
       const flagged = tally.entries.some((e) => e.booth === booth && e.unit === unit);
       return h('div', { class: 'card missing', testid: 'missing-unit' },
         h('p', {}, `Booth ${booth} unit ${unit} has no counted result. Final results need every unit, or the unit marked lost.`),
@@ -225,14 +252,35 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
     }));
   }
 
+  function askDeclare() {
+    if (ui.pending) {
+      warn('First decide on the waiting extra unit above.');
+      return;
+    }
+    warn('Declare the final result? Do this in front of the candidate agents.',
+      h('button', { class: 'btn primary', type: 'button', testid: 'confirm-declare', onclick: async () => {
+        let next;
+        try {
+          next = declareFinal(ui.tally, ui.config);
+        } catch {
+          warn('Some results are still missing or flagged.');
+          return;
+        }
+        if (!(await save(next))) return;
+        say('Final result declared. Print it and have it signed.');
+        refresh();
+      } }, 'Declare final result'),
+      h('button', { class: 'btn small', type: 'button', testid: 'cancel-declare', onclick: () => say('Not declared. The result stays provisional.') }, 'Cancel'));
+  }
+
   function askMarkLost(booth, unit) {
-    say(`Mark booth ${booth} unit ${unit} as lost? Do this only in front of the candidate agents. Its votes will not be counted.`,
+    warn(`Mark booth ${booth} unit ${unit} as lost? Do this only in front of the candidate agents. Its votes will not be counted.`,
       h('button', { class: 'btn danger', type: 'button', testid: 'confirm-mark-lost', onclick: async () => {
         let next;
         try {
           next = markUnitLost(ui.tally, booth, unit);
         } catch {
-          say('This unit cannot be marked lost.');
+          warn('This unit cannot be marked lost.');
           return;
         }
         if (!(await save(next))) return;
@@ -257,20 +305,26 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
     } catch (err) {
       if (!(err instanceof CountError)) throw err;
       const m = COUNT_MESSAGES[err.code];
-      say(typeof m === 'function' ? m(result) : m ?? 'This result could not be added.');
+      warn(typeof m === 'function' ? m(result) : m ?? 'This result could not be added.');
       return;
     }
     if (out.outcome === 'needs-confirmation') {
       ui.pending = { result, expectedSessionCode };
-      say(`Booth ${result.booth} already has a unit. Add this as an extra unit?`,
+      // A result waiting for "Add as extra unit" means the count is not finished: undo any declaration.
+      if (ui.tally.declared) {
+        const { declared, ...undeclared } = ui.tally;
+        if (!(await save(undeclared))) return;
+      }
+      refresh();
+      warn(`Booth ${result.booth} already has a unit. Add this as an extra unit?`,
         h('button', { class: 'btn', type: 'button', testid: 'confirm-extra', onclick: () => submit(ui.pending.result, ui.pending.expectedSessionCode, true) }, 'Add as extra unit'),
-        h('button', { class: 'btn small', type: 'button', onclick: () => { ui.pending = null; say('Not added.'); } }, 'Cancel'));
+        h('button', { class: 'btn small', type: 'button', testid: 'cancel-extra', onclick: () => { ui.pending = null; say('Not added.'); refresh(); } }, 'Cancel'));
       return;
     }
     const expectedKey = key(result.booth, result.unit, result.sessionCode);
     if (!(await save(out.tally, { ...ui.expected, [expectedKey]: expectedSessionCode }))) return;
     if (out.outcome === 'flagged') {
-      say(out.reason === 'unit-clash' ? CLASH_MESSAGE(result) : MISMATCH_MESSAGE);
+      warn(out.reason === 'unit-clash' ? CLASH_MESSAGE(result) : MISMATCH_MESSAGE(result));
     } else {
       say(`Added booth ${result.booth} unit ${result.unit}.`);
     }
@@ -278,43 +332,48 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
     refresh();
   }
 
-  // Booth, unit and expected session code must be valid before any result is decoded or added.
+  // The agents' session code must be typed before any result is decoded or added.
+  function checkCode(value) {
+    const code = normalizeSessionCode(value);
+    if (!code) warn(SESSION_MESSAGE);
+    return code;
+  }
+
+  // Typed results also need the booth and unit; scanned ones carry them in the QR code.
   function checkHeader(f) {
     const code = normalizeSessionCode(f.expected);
     if (!INT_RE.test(f.booth.trim()) || !INT_RE.test(f.unit.trim()) || !code) {
-      say(SESSION_MESSAGE);
+      warn(MANUAL_HEADER_MESSAGE);
       return null;
     }
     return { booth: Number(f.booth), unit: Number(f.unit), code };
   }
 
   async function submitScanned(text, header) {
-    const head = checkHeader(header);
-    if (!head) return;
+    say('');
+    const code = checkCode(header.expected);
+    if (!code) return;
     try {
       const result = await decodeResult(text);
-      if (result.booth !== head.booth || result.unit !== head.unit) {
-        say(`This QR is for Booth ${result.booth} unit ${result.unit}, but you entered Booth ${head.booth} unit ${head.unit}.`);
-        return;
-      }
-      await submit(result, head.code);
+      await submit(result, code);
     } catch (err) {
       if (!(err instanceof ResultError)) throw err;
-      say(RESULT_MESSAGES[err.code] ?? RESULT_MESSAGES.format);
+      warn(RESULT_MESSAGES[err.code] ?? RESULT_MESSAGES.format);
     }
   }
 
   async function submitManual(f) {
+    say(''); // a stale message must not look like this submission's outcome
     const head = checkHeader(f);
     if (!head) return;
     const nums = [f.booth, f.unit, f.ballots, ...Object.values(f.counts)].map((s) => s.trim());
     if (nums.some((s) => !INT_RE.test(s))) {
-      say('Fill in every number (booth, unit, ballots and each count) using digits only.');
+      warn('Fill in every number (booth, unit, ballots and each count) using digits only.');
       return;
     }
     const session = normalizeSessionCode(f.session);
     if (!session) {
-      say(MANUAL_SESSION_MESSAGE);
+      warn(MANUAL_SESSION_MESSAGE);
       return;
     }
     const counts = {};
@@ -328,17 +387,18 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
       checksum: f.checksum.trim().toUpperCase(),
     };
     if (!(await verifyResult(result))) {
-      say(`Numbers don't match the checksum. Re-check what you typed. Also check that the Config ID on the booth screen is ${ui.id}; `
+      warn(`Numbers don't match the checksum. Re-check what you typed. Also check that the Config ID on the booth screen is ${ui.id}; `
         + 'if it is different, the booth and this laptop have different election files.');
       return;
     }
     await submit(result, head.code);
   }
 
-  root.replaceChildren(
+  setChildren(root, 
     h('main', { class: 'screen counting' },
       h('h1', { class: 'no-print' }, 'Counting station'),
-      h('div', { class: 'no-print' }, h('p', {}, 'Load the election file.'), ...loader.nodes),
+      loadedBar,
+      loaderBox,
       controls,
       workArea,
     ),

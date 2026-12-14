@@ -20,3 +20,10 @@ function append(el, children) {
     else el.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
 }
+
+// Use instead of el.replaceChildren(...): native replaceChildren/append print null as the text "null".
+export function setChildren(el, ...children) {
+  el.replaceChildren();
+  append(el, children);
+  return el;
+}

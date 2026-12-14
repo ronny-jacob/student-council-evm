@@ -1,10 +1,10 @@
-import { h } from './dom.js';
+import { h, setChildren } from './dom.js';
 
 // Resolves with 'booth', 'counting' or 'create'.
 export function chooseRole(root) {
   return new Promise((resolve) => {
     const pick = (role) => () => resolve(role);
-    root.replaceChildren(
+    setChildren(root, 
       h('main', { class: 'screen' },
         h('h1', {}, 'What is this device?'),
         h('p', {}, 'Ask the returning officer if unsure.'),

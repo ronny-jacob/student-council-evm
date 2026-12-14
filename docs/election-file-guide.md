@@ -35,7 +35,7 @@ Your work is kept on the device as you type, so you can close the app and come b
 
 ## Step 4: Load it on each device
 
-On each booth device and the counting laptop, choose its role, then either pick the file with the file button or paste the copied text into the box, and tap **Load election**. Check that the **Config ID** matches the one you wrote down. If it does not, the device has a different file: load the right one.
+On each booth device and the counting laptop, choose its role, then pick the file with the file button: it loads at once. (Or paste the copied text into the box and tap **Load election**.) Check that the **Config ID** matches the one you wrote down. If it does not, the device has a different file: load the right one.
 
 ## Changing the file
 
