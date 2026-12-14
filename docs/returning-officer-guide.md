@@ -6,10 +6,10 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 
 ## Weeks before
 
-1. **Write the election file.** It is a text file (JSON). The format is in `README.md` and `fixtures/sample-election.json`.
+1. **Write the election file.** Follow `docs/election-file-guide.md`, starting from `docs/election-file-template.json`.
    - Give every post and candidate a **short id** (like `pres1`). Long ids make the result QR code harder to scan.
    - There is no "None of the above" option and none can be added. Voters must pick one candidate for every post.
-   - Every booth and the counting laptop load **exactly the same file**. Any change, even a space, gives a different Config ID. The screens call this the "Config ID" (election file code). Write down the one you expect and compare it on every device.
+   - Every booth and the counting laptop load **exactly the same file**. Any change to a name, id, post or the order of candidates gives a different Config ID (spacing does not). The screens call this the "Config ID" (election file code). Write down the one you expect and compare it on every device.
 2. **Host the app** on an https web address. See "Deploy" in `README.md`. Do not update the app on polling day.
 3. **Decide the PIN plan.** Each booth has an unlock PIN and a close PIN (4 to 6 digits, different from each other).
    - **Unlock PIN:** the booth volunteer uses it for every voter. The volunteer and you know it.
