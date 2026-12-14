@@ -125,3 +125,17 @@ SETUP → MOCK POLL → SEALED (zero shown) → POLLING → CLOSED (tally + QR)
 - The config file format and how it's loaded onto devices (file picker, pasted text or a QR code).
 - The checksum or hash method for the QR payload.
 - Testing approach. At minimum, a full dry run with 4 devices and scripted votes before election day.
+
+## Addendum (2026-12-14): Create election screen
+
+Approved by the user on 2026-12-14. Hand-writing JSON is the wrong job for a student returning officer, so the app gets a form that builds the election file.
+
+- **Entry:** a third choice on the first screen, "Create election", next to "Booth unit" and "Counting station". It is remembered across reloads like the other roles; "Back to start" leaves it.
+- **Form:** election name and number of booths (default 4, 1 to 20). Posts start as President, Vice President, General Secretary, Treasurer; they can be renamed, added, removed and reordered. Under each post: add candidates (name, optional photo from gallery or camera), reorder and remove them.
+- **Photos:** shrunk on the device to at most 240 px and saved as an embedded JPEG, so the file stays small and the app still makes no network requests.
+- **Ids are generated, never shown:** post `p1`, `p2` …; candidate `p1c1` … in ballot order. Short ids keep the result QR small.
+- **Checks shown live:** blank election name, booths out of range, no posts, blank or repeated post title, a post with no candidates, blank or repeated candidate name within a post. Save stays disabled until there are none. The built file also passes `parseConfig`, so the form can never produce a file the booths refuse.
+- **Preview ballot:** the real voter screens with a "PREVIEW: nothing is recorded" banner.
+- **Save:** downloads `<election-name>.json`, then shows the Config ID large, with "Download again", "Copy file text" and, where the device supports it, "Share" (for sending by WhatsApp, email and so on).
+- **Draft:** kept on the device (key `draft`) after every change, so a reload loses nothing. "Open a saved file" loads an existing election file back into the form for edits; "Start over" clears the form after a confirm.
+- **Unchanged:** booths and the counting laptop still load the file as before. The JSON format and README documentation stay for technical readers.
