@@ -11,9 +11,10 @@ import { parseConfig, configId } from '../src/config.js';
 const BASE = process.env.EVM_URL ?? 'http://localhost:4173/';
 const OUT = fileURLToPath(new URL('../video/', import.meta.url));
 const FRAMES = OUT + 'frames/';
-const fixture = readFileSync(new URL('../fixtures/sample-election.json', import.meta.url), 'utf8');
-const config = parseConfig(fixture);
-const POSTS = config.posts.map((p) => p.id);
+// Set in Part 0 from the file the "Create election" form saves.
+let fixture;
+let config;
+let POSTS;
 const UNLOCK = '1234';
 const CLOSE = '9876';
 
@@ -90,7 +91,7 @@ async function pin(page, digits) {
 
 // ---------- Intro ----------
 await card(`<div class="part">Student Council Election</div><h1>How our digital vote works</h1>
-  <p>From setting up a booth to the signed result, in about five minutes.</p>`, 5);
+  <p>From creating the ballot to the signed result, in about five minutes.</p>`, 5);
 await card(`<div class="part">The big picture</div>
   <ol><li>Each of the 4 booths is a phone, tablet or laptop running the app, with no internet needed.</li>
   <li>Voters pick exactly one candidate for each post. There is no NOTA.</li>
@@ -102,6 +103,40 @@ await card(`<div class="part">Who does what</div>
   <li><b>Candidates' agents</b>: watch every key step and write down the codes.</li>
   <li><b>Voters</b>: vote in private on the booth screen.</li></ol>`, 12);
 
+// ---------- Part 0: create the election file ----------
+const NAMES = [
+  ['Asha Rao', 'Kabir Das', 'Meera Iyer'],
+  ['Rohan Gupta', 'Sara Khan', 'Tara Bose'],
+  ['Dev Patel', 'Nina Joseph', 'Arjun Menon'],
+  ['Isha Verma', 'Farhan Ali', 'Lina George'],
+];
+const makerCtx = await browser.newContext({ viewport: { width: 560, height: 860 }, deviceScaleFactor: 2, acceptDownloads: true });
+const maker = await makerCtx.newPage();
+await maker.goto(BASE);
+part = 'Part 0 · Creating the election file';
+await shot(maker, 'After nominations close, the returning officer opens the app and chooses Create election file.', { highlight: maker.getByTestId('role-create'), who: 'Returning officer' });
+await maker.getByTestId('role-create').click();
+await maker.getByTestId('election-name-input').fill('Student Council Election 2026');
+await shot(maker, 'Type the election name. The four posts are already filled in; they can be renamed, moved or removed.', { highlight: maker.getByTestId('election-name-input') });
+for (let i = 0; i < 4; i++) {
+  for (const n of NAMES[i]) {
+    await maker.getByTestId(`add-candidate-${i}`).click();
+    await maker.locator(`[data-testid^="cand-name-${i}-"]`).last().fill(n);
+  }
+  if (i === 0) await shot(maker, 'Add each candidate under their post. Tap + Photo to add a photo if you want one; the arrows set the ballot order.', { highlight: maker.getByTestId('post-0'), secs: 8 });
+}
+await shot(maker, 'This box lists anything still missing. When it says Ready to save, the form is complete.', { highlight: maker.getByTestId('problems') });
+await maker.getByTestId('preview').click();
+await shot(maker, 'Preview ballot shows exactly what voters will see. Nothing is recorded. Check every name.', { highlight: maker.getByTestId('preview-banner') });
+await maker.getByTestId('cancel-ballot').click();
+const dl = maker.waitForEvent('download');
+await maker.getByTestId('save').click();
+fixture = readFileSync(await (await dl).path(), 'utf8');
+config = parseConfig(fixture);
+POSTS = config.posts.map((p) => p.id);
+await shot(maker, 'Save. The file downloads. Write down its Config ID, then send the file to every booth and the counting laptop.', { highlight: maker.getByTestId('saved-config-id'), secs: 8 });
+await makerCtx.close();
+
 // ---------- Booth ----------
 const boothCtx = await browser.newContext({ viewport: { width: 560, height: 860 }, deviceScaleFactor: 2 });
 const booth = await boothCtx.newPage();
@@ -112,8 +147,9 @@ part = 'Part 1 · Setting up a booth';
 await shot(booth, 'Open the app on the booth device and choose Booth.', { highlight: tid(booth, 'role-booth'), who: 'Booth officer' });
 await tid(booth, 'role-booth').click();
 await tid(booth, 'config-text').fill(fixture);
-await shot(booth, 'Load the election file. Every booth and the counting laptop use the same file.', { highlight: tid(booth, 'load-config') });
+await shot(booth, 'Load the election file: pick it, or paste its text.', { highlight: tid(booth, 'load-config') });
 await tid(booth, 'load-config').click();
+await shot(booth, 'Check that the Config ID matches the one written down when the file was saved.', { highlight: tid(booth, 'config-id') });
 await tid(booth, 'unlock-pin').fill(UNLOCK);
 await tid(booth, 'close-pin').fill(CLOSE);
 await shot(booth, 'Set two PINs: an unlock PIN to let each voter in, and a different close PIN for officer actions.', { highlight: tid(booth, 'do-setup') });
@@ -126,12 +162,12 @@ part = 'Part 2 · Mock poll in front of agents';
 await shot(booth, 'The booth starts in a MOCK POLL. Cast one test vote to check that it works.', { who: 'Agents watch.' });
 await tid(booth, 'officer-unlock').click();
 await pin(booth, UNLOCK);
-for (const post of POSTS) { await tid(booth, `candidate-${post}2`).click(); await tid(booth, 'next').click(); }
+for (const post of POSTS) { await tid(booth, `candidate-${post}c2`).click(); await tid(booth, 'next').click(); }
 await tid(booth, 'cast').click();
 await booth.clock.runFor(3100);
 await tid(booth, 'show-mock-tally').click();
 await pin(booth, CLOSE);
-await shot(booth, 'Show the mock tally with the close PIN. The test vote appears where it should.', { highlight: tid(booth, 'tally-count-pres2') });
+await shot(booth, 'Show the mock tally with the close PIN. The test vote appears where it should.', { highlight: tid(booth, 'tally-count-p1c2') });
 await tid(booth, 'tally-back').click();
 await tid(booth, 'reset-mock').click();
 await pin(booth, CLOSE);
@@ -152,10 +188,10 @@ await tid(booth, 'officer-unlock').click();
 await shot(booth, 'The officer enters the unlock PIN. The voter then votes alone.', { highlight: tid(booth, 'pin-ok') });
 await pin(booth, UNLOCK);
 await shot(booth, 'One post per screen. Next stays off until the voter picks someone: a choice is required for every post.', { highlight: tid(booth, 'next'), who: 'Voter' });
-await tid(booth, 'candidate-pres1').click();
-await shot(booth, 'Tap a candidate, then Next.', { highlight: tid(booth, 'candidate-pres1'), who: 'Voter' });
+await tid(booth, 'candidate-p1c1').click();
+await shot(booth, 'Tap a candidate, then Next.', { highlight: tid(booth, 'candidate-p1c1'), who: 'Voter' });
 await tid(booth, 'next').click();
-for (const post of POSTS.slice(1)) { await tid(booth, `candidate-${post}1`).click(); await tid(booth, 'next').click(); }
+for (const post of POSTS.slice(1)) { await tid(booth, `candidate-${post}c1`).click(); await tid(booth, 'next').click(); }
 await shot(booth, 'The review screen shows all four choices. Tap a row to change it. Then tap Cast my vote.', { highlight: tid(booth, 'cast'), who: 'Voter' });
 await tid(booth, 'cast').click();
 await shot(booth, '"Your vote has been recorded." The voter leaves the booth.', { highlight: tid(booth, 'recorded'), who: 'Voter' });
@@ -163,11 +199,11 @@ await booth.clock.runFor(3100);
 await shot(booth, 'Between voters the screen shows only how many ballots were cast, never who is ahead. Agents compare this number with the roll.', { highlight: tid(booth, 'ballots-cast'), secs: 8 });
 
 // Cast more ballots off camera with a deterministic spread of choices.
-const spread = { pres: [1, 1, 2, 1, 3, 2, 1, 2], vp: [2, 1, 2, 3, 2, 1, 2, 2], gensec: [1, 3, 3, 1, 3, 2, 3, 1], treas: [2, 2, 1, 1, 2, 3, 2, 1] };
+const spread = [[1, 1, 2, 1, 3, 2, 1, 2], [2, 1, 2, 3, 2, 1, 2, 2], [1, 3, 3, 1, 3, 2, 3, 1], [2, 2, 1, 1, 2, 3, 2, 1]];
 for (let n = 0; n < 63; n++) {
   await tid(booth, 'officer-unlock').click();
   await pin(booth, UNLOCK);
-  for (const post of POSTS) { await tid(booth, `candidate-${post}${spread[post][n % 8]}`).click(); await tid(booth, 'next').click(); }
+  for (let i = 0; i < POSTS.length; i++) { await tid(booth, `candidate-${POSTS[i]}c${spread[i][n % 8]}`).click(); await tid(booth, 'next').click(); }
   await tid(booth, 'cast').click();
   await tid(booth, 'recorded').waitFor();
   await booth.clock.runFor(3100);

@@ -5,6 +5,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 ## Before the run
 
 - [ ] Write a tally sheet in advance: for each booth, the votes each candidate will get (for example 10 votes per booth).
+- [ ] Create the election file in the app ("Create election file"), preview the ballot, save it and note its Config ID. Send it to every device.
 - [ ] Install the app on all 4 devices and the laptop from the hosted address, while online.
 - [ ] Open the app twice on each device, then switch on airplane mode for the whole run.
 - [ ] Lock each device (Guided Access, App pinning or kiosk).

@@ -14,7 +14,7 @@ npm run icon    # regenerates public/icon-512.png
 
 ## Election file
 
-For a plain-language walkthrough and a fill-in template, see `docs/election-file-guide.md`.
+Most people should create the file in the app ("Create election file" on the first screen); see `docs/election-file-guide.md`. The format below is for technical readers.
 
 Every device loads the same election file (JSON). Its Config ID (a hash of the file) is shown on every device and must match. See `fixtures/sample-election.json`.
 
@@ -63,7 +63,7 @@ Do this the day before at the latest. Do not update on polling day.
 ## Documents
 
 - `docs/returning-officer-guide.md`: the whole day for the returning officer
-- `docs/election-file-guide.md` and `docs/election-file-template.json`: how to write, check and load the election file
+- `docs/election-file-guide.md`: how to create, check and load the election file
 - `docs/officer-guide.md`: one-page guide for booth volunteers
 - `docs/agents-briefing.md`: what candidates' agents should watch, and why
 - `docs/agents-session-sheet.md`: printable sheet for agents to record session codes and totals
