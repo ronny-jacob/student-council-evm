@@ -84,6 +84,8 @@ tr.winner td { background: #d9f2e3; font-weight: 800; }
 .danger-text { color: var(--danger); border-color: var(--danger); }
 .problems ul { margin: 6px 0 0; padding-left: 1.2em; }
 .ok-text { color: var(--ok); }
+.error-box { font-weight: 700; padding: 10px; border: 3px solid var(--danger); border-radius: 8px; color: var(--danger); }
+.error-box:empty { display: none; }
 .confirm { border-color: var(--danger); border-width: 3px; display: flex; flex-direction: column; gap: 10px; }
 @media print {
   .no-print, .btn, input, textarea, video, .flags { display: none !important; }

@@ -235,7 +235,7 @@ export class BoothService {
       if (stored?.phase === 'sealed') {
         throw new BallotError('wrong-phase', 'Cannot erase the device while the booth is in "sealed" phase');
       }
-      await this.#store.delete(KEY, ROLE, GUARD);
+      await this.#store.delete(KEY, ROLE, GUARD, 'draft'); // 'draft': any Create election form left on this device
       this.state = null;
       this.ballotOpen = false;
       this.integrityError = false;

@@ -89,6 +89,7 @@ test('problems are listed and block saving until fixed', async ({ page }) => {
   await expect(tid(page, 'save')).toBeDisabled();
   await expect(tid(page, 'preview')).toBeDisabled();
   await tid(page, 'cand-remove-1-1').click();
+  await tid(page, 'confirm-yes').click();
   await tid(page, 'booths-input').fill('25');
   await expect(tid(page, 'problems')).toContainText('Number of booths must be a whole number from 1 to 20.');
   await tid(page, 'booths-input').fill('3');
@@ -109,6 +110,9 @@ test('posts can be added, moved and removed (with a confirm when it has candidat
   await addCandidate(page, 3, 'Tara Bose');
   await tid(page, 'post-remove-3').click();
   await expect(tid(page, 'create-confirm')).toContainText('Remove the post "Cultural Secretary" and its 1 candidate(s)?');
+  // the form is hidden while the question is open, so nothing can move under it
+  await expect(page.locator('[data-testid^="post-title-"]')).toHaveCount(0);
+  await expect(tid(page, 'confirm-no')).toBeFocused();
   await tid(page, 'confirm-no').click();
   await expect(tid(page, 'post-title-3')).toHaveValue('Cultural Secretary');
   await tid(page, 'post-remove-3').click();
@@ -140,11 +144,12 @@ test('open a saved file into the form, and start over', async ({ page }) => {
   await expect(tid(page, 'create-confirm')).toContainText('Replace everything in the form with this file?');
   await tid(page, 'confirm-yes').click();
   await expect(tid(page, 'election-name-input')).toHaveValue('Student Council Election 2026');
+  await expect(tid(page, 'create-message')).toContainText('Saving it here will give it a new Config ID');
   await expect(tid(page, 'cand-name-0-2')).toHaveValue('President Candidate C');
   await expect(tid(page, 'problems')).toContainText('Ready to save.');
 
   await tid(page, 'open-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"electionName": "x",}') });
-  await expect(tid(page, 'create-message')).toContainText('That file could not be opened: The election file is not valid JSON');
+  await expect(tid(page, 'create-error')).toContainText('That file could not be opened: The election file is not valid JSON');
   await expect(tid(page, 'election-name-input')).toHaveValue('Student Council Election 2026');
 
   await tid(page, 'start-over').click();
@@ -158,7 +163,7 @@ test('a file that is not a photo shows a message', async ({ page }) => {
   await openCreate(page);
   await addCandidate(page, 0, 'Asha Rao');
   await tid(page, 'cand-photo-0-0').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-  await expect(tid(page, 'create-message')).toHaveText('This photo could not be read. Try a JPEG or PNG photo.');
+  await expect(tid(page, 'create-error')).toHaveText('This photo could not be read. Try a JPEG or PNG photo.');
   await expect(page.locator('img.thumb')).toHaveCount(0);
 });
 
@@ -174,5 +179,42 @@ test('saved screen offers copy and back to editing', async ({ page, context }) =
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(JSON.parse(copied).electionName).toBe('Council Vote 2026');
   await tid(page, 'back-to-edit').click();
+  await expect(tid(page, 'election-name-input')).toHaveValue('Council Vote 2026');
+});
+
+test('removing a named candidate asks first, and a double tap removes only one', async ({ page }) => {
+  await openCreate(page);
+  await addCandidate(page, 0, 'Asha Rao');
+  await addCandidate(page, 0, 'Kabir Das');
+  await tid(page, 'cand-remove-0-0').click();
+  await expect(tid(page, 'create-confirm')).toContainText('Remove Asha Rao from President?');
+  await tid(page, 'confirm-no').click();
+  await expect(page.locator('[data-testid^="cand-name-0-"]')).toHaveCount(2);
+
+  // three blank rows: a double tap on the first Remove must not also remove the next row
+  for (let k = 0; k < 3; k++) await tid(page, 'add-candidate-1').click();
+  await tid(page, 'cand-remove-1-0').dblclick();
+  await expect(page.locator('[data-testid^="cand-name-1-"]')).toHaveCount(2);
+});
+
+test('moving a candidate keeps the focus on it', async ({ page }) => {
+  await openCreate(page);
+  for (const n of ['A One', 'B Two', 'C Three']) await addCandidate(page, 0, n);
+  await tid(page, 'cand-up-0-2').click();
+  await expect(tid(page, 'cand-name-0-1')).toHaveValue('C Three');
+  await expect(tid(page, 'cand-up-0-1')).toBeFocused();
+});
+
+test('Close preview works from the review screen', async ({ page }) => {
+  await openCreate(page);
+  await fillAll(page);
+  await tid(page, 'preview').click();
+  for (let i = 1; i <= 4; i++) {
+    await tid(page, `candidate-p${i}c2`).click();
+    await tid(page, 'next').click();
+  }
+  await expect(page.getByRole('heading', { name: 'Check your choices' })).toBeVisible();
+  await expect(tid(page, 'preview-banner')).toBeVisible();
+  await tid(page, 'cancel-ballot').click();
   await expect(tid(page, 'election-name-input')).toHaveValue('Council Vote 2026');
 });

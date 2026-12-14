@@ -223,15 +223,16 @@ describe('BoothService', () => {
     expect(json).not.toContain('123');
   });
 
-  it('erase in mock clears booth, role and pin-guard', async () => {
+  it('erase in mock clears booth, role, pin-guard and any election draft', async () => {
     const { store, svc } = await fresh();
     await store.put('role', 'booth');
+    await store.put('draft', { electionName: 'left over' });
     await castOne(svc);
     expect(await svc.erase('0000')).toBe(false);
     expect(await store.get('booth')).toBeTruthy();
     expect(await svc.erase('9876')).toBe(true);
     expect(svc.state).toBe(null);
-    for (const k of ['booth', 'role', 'pin-guard']) expect(await store.get(k)).toBeUndefined();
+    for (const k of ['booth', 'role', 'pin-guard', 'draft']) expect(await store.get(k)).toBeUndefined();
     const again = await BoothService.open(store);
     expect(again.state).toBe(null);
     await again.setup(config, { unlockPin: '1111', closePin: '2222' });

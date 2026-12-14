@@ -8,13 +8,17 @@ export function newDraft() {
   return { electionName: '', booths: 4, posts: DEFAULT_POSTS.map((title) => ({ title, candidates: [] })) };
 }
 
-const clean = (s) => String(s ?? '').trim();
-const fold = (s) => clean(s).replace(/\s+/g, ' ').toLowerCase();
+// Saved text: NFC (é typed as one or two code points becomes the same), stray zero-width spaces
+// removed. Joiners (ZWJ/ZWNJ) are kept because Indic spellings need them.
+const clean = (s) => String(s ?? '').normalize('NFC').replace(/[\u200B\u2060\uFEFF]/g, '').trim();
+// For blank and duplicate checks only: also ignore every invisible format character and
+// compatibility forms, so look-alike names are caught.
+const fold = (s) => clean(s).normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 // Plain-language problems, in screen order. An empty list means the draft can be saved.
 export function draftProblems(draft) {
   const problems = [];
-  if (!clean(draft.electionName)) problems.push('Enter the election name.');
+  if (!fold(draft.electionName)) problems.push('Enter the election name.');
   if (!Number.isInteger(draft.booths) || draft.booths < 1 || draft.booths > 20) {
     problems.push('Number of booths must be a whole number from 1 to 20.');
   }
@@ -22,15 +26,15 @@ export function draftProblems(draft) {
   const titles = new Set();
   draft.posts.forEach((post, i) => {
     const title = clean(post.title);
-    const label = title || `Post ${i + 1}`;
-    if (!title) problems.push(`Post ${i + 1}: enter a title.`);
+    const label = fold(title) ? title : `Post ${i + 1}`;
+    if (!fold(title)) problems.push(`Post ${i + 1}: enter a title.`);
     else if (titles.has(fold(title))) problems.push(`Post ${i + 1}: "${title}" is already used by another post.`);
     else titles.add(fold(title));
     if (post.candidates.length === 0) problems.push(`${label}: add at least one candidate.`);
     const names = new Set();
     post.candidates.forEach((c, j) => {
       const name = clean(c.name);
-      if (!name) problems.push(`${label}, candidate ${j + 1}: enter a name.`);
+      if (!fold(name)) problems.push(`${label}, candidate ${j + 1}: enter a name.`);
       else if (names.has(fold(name))) problems.push(`${label}: "${name}" is listed twice.`);
       else names.add(fold(name));
     });

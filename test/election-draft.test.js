@@ -63,6 +63,15 @@ describe('draftProblems', () => {
     ]);
   });
 
+  it('catches look-alike duplicates and invisible-only names', () => {
+    const d = filled();
+    d.posts[0].candidates = [{ name: 'Jos\u00e9' }, { name: 'Jose\u0301' }, { name: '\u200b\u200d' }];
+    expect(draftProblems(d)).toEqual([
+      'President: "José" is listed twice.',
+      'President, candidate 3: enter a name.',
+    ]);
+  });
+
   it('allows the same name under different posts', () => {
     const d = filled();
     d.posts[1].candidates[0].name = 'Alpha 0';
@@ -84,6 +93,14 @@ describe('draftToConfig', () => {
       { id: 'p1c1', name: 'Alpha 0' },
       { id: 'p1c2', name: 'Beta 0', photo: 'data:image/jpeg;base64,AAAA' },
     ]);
+  });
+
+  it('saves names in NFC, drops zero-width spaces and keeps Indic joiners', () => {
+    const d = filled();
+    d.posts[0].candidates[0].name = 'Jose\u0301\u200b';
+    d.posts[0].candidates[1].name = 'സ\u200dന്';
+    const names = draftToConfig(d).posts[0].candidates.map((c) => c.name);
+    expect(names).toEqual(['Jos\u00e9', 'സ\u200dന്']);
   });
 
   it('refuses a draft with problems', () => {
