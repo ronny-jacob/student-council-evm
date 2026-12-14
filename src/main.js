@@ -3,6 +3,7 @@ import { openStore } from './store.js';
 import { chooseRole } from './ui/role.js';
 import { mountBooth } from './ui/booth.js';
 import { mountCounting } from './ui/counting.js';
+import { mountCreate } from './ui/create.js';
 
 function fail(err) {
   document.getElementById('app').textContent = 'This device could not start. Call the returning officer.';
@@ -19,6 +20,7 @@ async function boot(root, store) {
   }
   const onLeave = () => boot(root, store).catch(fail);
   if (role === 'booth') await mountBooth(root, store, { onLeave });
+  else if (role === 'create') await mountCreate(root, store, { onLeave });
   else await mountCounting(root, store, { onLeave });
 }
 
