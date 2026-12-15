@@ -321,11 +321,12 @@ export async function mountCreate(root, store, { onLeave }) {
       } }, 'Share file') : null,
       canShare ? null : h('p', { class: 'help', testid: 'share-hint' }, 'To send it by WhatsApp, attach the downloaded file as a Document. Do not paste it as a message.'),
       h('button', { class: 'btn', type: 'button', testid: 'download-again', onclick: download }, 'Download again'),
+      tooLongToPaste ? null : h('p', { class: 'help', testid: 'copy-help' }, 'To paste it instead of sending the file, tap Copy file text, then paste it into the box on each device\'s setup screen.'),
       tooLongToPaste ? h('p', { class: 'help', testid: 'copy-hidden' }, 'This file is too long to copy and paste because of its photos. Send the file itself.') : h('button', { class: 'btn', type: 'button', testid: 'copy-text', onclick: async () => {
         try {
           await navigator.clipboard.writeText(s.raw);
           s.note = '';
-          ui.snack = 'File text copied. Paste it into the box on each device\'s setup screen.';
+          ui.snack = 'File text copied.';
         } catch {
           s.note = 'Could not copy on this device. Use Download again instead.';
         }

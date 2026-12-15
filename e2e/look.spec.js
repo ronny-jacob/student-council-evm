@@ -459,7 +459,8 @@ test('a copy confirmation slides up and goes', async ({ page, context }) => {
   await downloadP;
   await tid(page, 'copy-text').click();
   await expect(page.locator('.snack')).toBeVisible();
-  await expect(page.locator('.snack')).toContainText('File text copied.');
+  await expect(page.locator('.snack')).toHaveText('File text copied.');
+  await expect(tid(page, 'copy-help')).toContainText("paste it into the box on each device's setup screen.");
   await expect(page.locator('.snack')).toHaveAttribute('role', 'status');
   await page.clock.runFor(5_100);
   await expect(page.locator('.snack')).toBeHidden();
@@ -491,4 +492,27 @@ test('a slide-up message never follows onto the ballot', async ({ page }) => {
   await tid(page, 'change-role').click();
   await expect(tid(page, 'welcome-real')).toBeVisible();
   await expect(page.locator('.snack')).toBeHidden();
+});
+
+test('a slide-up message leaves the bottom buttons readable', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await pickRole(page, 'role-create');
+  await tid(page, 'election-name-input').fill('Council Vote 2026');
+  const names = [['Asha Rao', 'Vikram Shah'], ['Meera Iyer', 'Kabir Das'], ['Rohan Gupta', 'Sara Khan'], ['Dev Patel', 'Nina Joseph']];
+  for (let i = 0; i < 4; i++) {
+    for (const n of names[i]) {
+      await tid(page, `add-candidate-${i}`).click();
+      await page.locator(`[data-testid^="cand-name-${i}-"]`).last().pressSequentially(n);
+    }
+  }
+  const downloadP = page.waitForEvent('download');
+  await tid(page, 'save').click();
+  await downloadP;
+  await tid(page, 'copy-text').click();
+  await expect(page.locator('.snack')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const snack = await page.locator('.snack').boundingBox();
+  const last = await tid(page, 'back-to-edit').boundingBox();
+  expect(last.y + last.height).toBeLessThanOrEqual(snack.y);
 });
