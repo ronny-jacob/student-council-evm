@@ -97,3 +97,16 @@ Steps 1–4 come before step 5, matching "voting is easy first, then tamper-proo
 ## Open questions
 
 None at the time of writing.
+
+## Addendum (2026-12-15): the look of the app, "civic and official"
+
+Chosen by the user from four directions (civic and official, campus fresh, clear and calm, voting-machine). The college has no colours or logo of its own. Reason: the people who must trust the app first (the president, faculty, candidates) expect an election to look serious.
+
+- **Palette:** navy `#14213d` (headers, primary buttons, selected candidate), ivory `#f6f1e7` (page background), gold `#c9a227` (header underline, highlights, demo strip, winner rows). Gold is never used for small text.
+- **Meaning colours stay:** green = done, amber = needs a decision, red = danger (Close poll, Erase).
+- **Every screen** opens with a navy header bar (its title) with a thin gold line under it.
+- **Type:** headings in the device's built-in serif (Georgia, Iowan Old Style, then any serif); body in the system sans-serif. No font is downloaded.
+- **Demo:** the "DEMO – not a real vote" strip is gold with navy text; the mock-poll banner uses the same gold.
+- **Printed result:** stays black on white for photocopying.
+- **Unchanged:** large tap targets, every text and test id, every behaviour. Text must keep at least 4.5:1 contrast with its background (3:1 for large text).
+- **Order:** the restyle is done first, so the welcome page and demo are built in the new look.

@@ -19,6 +19,7 @@
 - Election-day behaviour is unchanged when the demo is not running: every new hook is an optional argument whose default reproduces today's behaviour.
 - No network requests; the sample election ships in the bundle.
 - Works at 360 px wide and on a laptop. Narration is one or two short sentences per step.
+- Look ("civic and official", spec addendum): navy `#14213d`, ivory `#f6f1e7`, gold `#c9a227`; gold never for small text; green/amber/red keep their meanings; headings in the built-in serif stack `Georgia, "Iowan Old Style", serif`; no downloaded fonts; text contrast ≥ 4.5:1 (≥ 3:1 for large text); print stays black on white. New screens (welcome, demo) use the same look.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never publish to gh-pages as part of this plan.
 
 ## Review Focus
@@ -30,6 +31,27 @@
 5. **Officer timeout in the demo booth:** the booth's 60 s officer-menu timeout and idle behaviour still work and never strand the narration (the narration card stays in step with what the booth shows). → covered by the walkthrough test running on `page.clock`; Task 3 step adds a 61 s `clock.runFor` after voting.
 
 ---
+
+### Task 0: The "civic and official" look
+
+**Files:**
+- Modify: `src/styles.css` (all colours through `:root` variables), and only where CSS alone cannot reach: the screen title markup so each screen's first heading renders as the navy header bar. No text or test id changes.
+- Test: `e2e/look.spec.js`
+
+**Interfaces:**
+- Produces: CSS variables `--navy: #14213d`, `--ivory: #f6f1e7`, `--gold: #c9a227` (plus the existing `--ok`, `--danger`, `--line`, `--muted`) and a header-bar style every later screen reuses (`.screen > h1:first-child` or a `.title-bar` class, implementer's choice, documented in a one-line comment). Tasks 1 and 3 use these for the welcome page and the demo strip.
+
+- [ ] **Step 1: Write failing tests** in `e2e/look.spec.js` (both projects):
+  - `test('screens use the civic look')`: on the first screen, `getComputedStyle(document.body).backgroundColor` is `rgb(246, 241, 231)`; the first `h1`'s background is `rgb(20, 33, 61)` and its font-family contains `Georgia`.
+  - `test('the mock-poll banner is gold')`: set up a booth with the fixture (as `e2e/booth.spec.js` `setupBooth` does) → `.banner` background `rgb(201, 162, 39)`.
+  - `test('a selected candidate is navy')`: unlock, tap a candidate → its background `rgb(20, 33, 61)`.
+  - `test('the printout stays black on white')`: counting with one manual result, `page.emulateMedia({ media: 'print' })` → body background `rgb(255, 255, 255)`, `h1` colour `rgb(0, 0, 0)`.
+  - `test('text keeps its contrast')`: for every visible element with text on the first screen, the booth setup screen, a ballot, the closed screen and the counting screen, compute the WCAG contrast of its colour against its nearest non-transparent background → ≥ 4.5 (≥ 3 where font-size ≥ 24px, or ≥ 18.66px bold). Implement the luminance helper inside the test file.
+- [ ] **Step 2: Run** `npm run build && npx playwright test e2e/look.spec.js` → FAIL.
+- [ ] **Step 3: Implement** the restyle. Keep sizes, spacing, tap targets and layout; change colours, the header bar, heading font and the gold accents. Danger buttons stay red, primary-done buttons stay green, alerts stay amber.
+- [ ] **Step 4: Run** `npm run build && npx playwright test` and `npx vitest run` → all PASS (no existing test may change).
+- [ ] **Step 5: Visual check:** screenshot at 360 px the first screen, booth setup, mock poll, sealed idle, ballot, review, recorded, closed, and the counting screen at 1280 px; save them under `.superpowers/sdd/2026-12-15-welcome-and-demo/look/` and list them in the report.
+- [ ] **Step 6: Commit** `feat: civic and official look`.
 
 ### Task 1: Welcome page, routing and store helpers
 
