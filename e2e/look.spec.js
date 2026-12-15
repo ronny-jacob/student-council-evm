@@ -107,6 +107,43 @@ test('the mock-poll banner is gold', async ({ page }) => {
   expect(await css(page, '.banner', 'backgroundColor')).toBe('rgb(201, 162, 39)');
 });
 
+// The title bar spans the full viewport width and sits flush at the top.
+async function expectFullBleedBar(page) {
+  const box = await page.locator('h1').first().boundingBox();
+  const width = page.viewportSize().width;
+  expect(Math.abs(box.y)).toBeLessThan(1);
+  expect(Math.abs(box.x)).toBeLessThan(1);
+  expect(Math.abs(box.width - width)).toBeLessThan(1);
+}
+
+test('the title bar is full width and first, even under a banner', async ({ page, browser }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  await expect(page.locator('.banner')).toBeVisible();
+  await expectFullBleedBar(page);
+  const bar = await page.locator('h1').first().boundingBox();
+  const banner = await page.locator('.banner').boundingBox();
+  expect(banner.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const wide = await ctx.newPage();
+  await openCounting(wide);
+  await expectFullBleedBar(wide);
+  await ctx.close();
+});
+
+test('a winner row is a soft gold tint', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await openCounting(page);
+  for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: `K7P-42${'QRST'[booth - 1]}` }));
+  await tid(page, 'declare-final').click();
+  await tid(page, 'confirm-declare').click();
+  await expect(page.locator('tr.winner td').first()).toBeVisible();
+  expect(await css(page, 'tr.winner td', 'backgroundColor')).toBe('rgb(251, 243, 214)');
+  expect(await lowContrast(page)).toEqual([]);
+  await ctx.close();
+});
+
 test('a selected candidate is navy', async ({ page }) => {
   await setupBooth(page);
   await finishSetup(page);

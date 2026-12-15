@@ -6,14 +6,14 @@
   font-size: 18px;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.4; }
+body { margin: 0; overflow-x: clip; background: var(--bg); color: var(--fg); line-height: 1.4; }
 .screen { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 h1, h2 { font-family: var(--serif); }
 h1 { font-size: 1.6rem; margin: 0.3em 0; }
 h2 { font-size: 1.2rem; margin: 0.5em 0 0; }
-/* Title bar: every screen's h1 is a navy bar with a gold line under it. Later screens reuse it by putting an h1 in a .screen. */
-.screen > h1 { background: var(--navy); color: var(--ivory); border-bottom: 4px solid var(--gold); margin: 0 -16px; padding: 14px 16px; }
-.screen > h1:first-child { margin-top: -16px; }
+/* Title bar: every screen's h1 is a full-width navy bar with a gold line under it, always first on the screen (order -1, so a banner
+   or demo strip in the same .screen sits directly under it). Later screens reuse it by putting an h1 directly in a .screen. */
+.screen > h1 { order: -1; background: var(--navy); color: var(--ivory); border-bottom: 4px solid var(--gold); margin: -16px calc(50% - 50vw) 0; padding: 14px calc(50vw - 50%); }
 p { margin: 0; }
 label { font-weight: 600; }
 input, select, textarea { font: inherit; font-size: 1.1rem; padding: 12px; border: 2px solid var(--line); border-radius: 8px; min-height: 56px; width: 100%; background: var(--paper); color: var(--fg); }
@@ -56,7 +56,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .qr { width: 100%; max-width: 320px; height: auto; image-rendering: pixelated; align-self: center; border: 2px solid var(--line); }
 .manual { white-space: pre-wrap; border: 2px solid var(--line); padding: 12px; font-size: 1.05rem; font-family: ui-monospace, monospace; }
 /* the fatal screen is solid red: its heading is not a navy bar */
-.fatal > h1, .fatal > h1:first-child { background: none; border: 0; margin: 0.3em 0; padding: 0; color: #fff; }
+.fatal > h1 { order: 0; background: none; border: 0; margin: 0.3em 0; padding: 0; color: #fff; }
 .fatal { min-height: 100vh; background: var(--danger); color: #fff; justify-content: center; max-width: none; text-align: center; }
 .recorded { text-align: center; padding-top: 25vh; color: var(--ok); }
 [hidden] { display: none !important; }
@@ -68,7 +68,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .count-row { display: flex; flex-direction: column; gap: 4px; font-weight: 400; }
 .notice:empty { display: none; }
 .tie { background: var(--danger); color: #fff; font-weight: 800; padding: 12px; border-radius: 8px; }
-tr.winner td { background: #d9f2e3; font-weight: 800; }
+tr.winner td { background: #fbf3d6; color: var(--navy); font-weight: 800; }
 .check { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
 .check input { width: 32px; height: 32px; min-height: 0; flex: none; margin: 0; }
 .help { color: var(--muted); font-size: 0.95rem; }
@@ -113,5 +113,6 @@ tr.winner td { background: #d9f2e3; font-weight: 800; }
   .print-only[hidden] { display: none !important; }
   .screen { max-width: none; }
   body { background: #fff; color: #000; }
-  .screen > h1, .screen > h1:first-child { background: none; color: #000; border-bottom: 2px solid #000; margin: 0.3em 0; padding: 0; }
+  .screen > h1 { background: none; color: #000; border-bottom: 2px solid #000; margin: 0.3em 0; padding: 0; }
+  tr.winner td { background: #fff; color: #000; }
 }
