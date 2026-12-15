@@ -44,13 +44,13 @@ export function resultsView(res, anyCounted, onPrint = () => window.print(), onD
           ? h('p', { class: 'tie', role: 'alert', testid: 'tie' }, `TIE: ${names.join(', ')}`)
           : null,
         h('table', { class: 'tally' },
-          h('thead', {}, h('tr', {}, h('th', {}, 'Candidate'), h('th', {}, 'Votes'), h('th', {}, ''))),
+          h('thead', {}, h('tr', {}, h('th', {}, 'Candidate'), h('th', { class: 'num' }, 'Votes'), h('th', {}, ''))),
           h('tbody', {}, post.rows.map((r) => {
             const win = res.final && !post.tie && post.winners.includes(r.candidateId);
             return h('tr', { class: win ? 'winner' : null },
               h('td', {}, r.name),
               h('td', { class: 'num' }, String(r.votes)),
-              h('td', {}, win ? 'Winner' : ''),
+              h('td', {}, win ? h('span', { class: 'tag' }, 'Winner') : ''),
             );
           })),
         ),

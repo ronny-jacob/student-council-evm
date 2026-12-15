@@ -3,7 +3,7 @@
 // Only one screen is mounted at a time, and it is unmounted before any engine action, so only one BoothService
 // touches the demo store at once.
 
-import { h, setChildren } from './dom.js';
+import { h, setChildren, warnIcon } from './dom.js';
 import { mountBooth } from './booth.js';
 import { mountCounting } from './counting.js';
 import { DemoEngine } from '../demo/engine.js';
@@ -198,7 +198,7 @@ export async function mountDemo(root, { onLeave }) {
         return { say: SAY.counting, sheet: true, buttons: [button('demo-handover', "Hand Booth 1's QR to the counting table", handover, 'big')] };
       }
       if (!state.final) return { say: SAY.declare, sheet: true };
-      return { say: SAY.cheat, buttons: [button('demo-cheat', 'Secretly reset Booth 1 and add 10 votes', cheat, 'big danger')] };
+      return { say: SAY.cheat, buttons: [button('demo-cheat', [warnIcon(), 'Secretly reset Booth 1 and add 10 votes'], cheat, 'big danger-text')] };
     }
     if (state.step === 'cheat') {
       if (busy) return { say: SAY.cheat };

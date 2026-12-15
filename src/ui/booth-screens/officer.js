@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, warnIcon, statusTag, codePanel } from '../dom.js';
 import { pinPad } from '../pin-pad.js';
 import { tallyTable } from './tally.js';
 
@@ -21,6 +21,7 @@ export function mockScreen(ctx) {
   return h('main', { class: 'screen' },
     h('div', { class: 'banner', role: 'status' }, 'MOCK POLL: test votes only'),
     h('h1', {}, service.state.config.electionName),
+    statusTag('Mock Poll'),
     flash ? h('p', { class: 'notice', role: 'status', testid: 'flash' }, flash) : null,
     h('div', { class: 'card' },
       h('strong', {}, 'Before polling, with the agents watching:'),
@@ -36,7 +37,7 @@ export function mockScreen(ctx) {
       askPin({ title: 'Reset mock votes', label: 'Close PIN', recovery: true, run: (pin) => service.resetMock(pin),
         onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset mock votes'),
     h('button', { class: 'btn big', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal booth and start real poll'),
-    h('button', { class: 'btn danger-text apart', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, 'Erase this device'),
+    h('button', { class: 'btn danger-text apart', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase this device'),
   );
 }
 
@@ -111,9 +112,8 @@ export function idleScreen(ctx) {
   ui.flash = null;
   return h('main', { class: 'screen idle' },
     h('h1', {}, `Booth ${s.booth} · Unit ${s.unit}`),
-    h('div', { class: 'code-box' },
-      h('div', { class: 'label' }, 'Session code (agents: write this down)'),
-      h('div', { class: 'big-code', testid: 'session-code' }, s.sessionCode)),
+    statusTag('Polling Open'),
+    codePanel({ label: 'Session code (agents: write this down)', code: s.sessionCode, testid: 'session-code' }),
     h('p', {}, 'Ballots cast: ', h('strong', { testid: 'ballots-cast' }, String(s.ballotsCast))),
     flash ? h('p', { class: 'notice', role: 'status', testid: 'flash' }, flash) : null,
     h('p', { class: 'wait' }, 'Please wait for the officer.'),
@@ -135,7 +135,7 @@ export function menuScreen(ctx) {
           ui.flash = ok ? 'Unlock PIN changed' : 'Wrong close PIN. Nothing was changed.';
           leave();
         }, onCancel: () => go({ name: 'menu' }) }) }, 'Change unlock PIN'),
-    h('button', { class: 'btn big danger', type: 'button', testid: 'close-poll', onclick: () => go({ name: 'confirm-close' }) }, 'Close poll'),
+    h('button', { class: 'btn big danger-text', type: 'button', testid: 'close-poll', onclick: () => go({ name: 'confirm-close' }) }, warnIcon(), 'Close poll'),
     h('button', { class: 'btn', type: 'button', testid: 'menu-back', onclick: leave }, 'Back'),
   );
 }

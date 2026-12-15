@@ -285,3 +285,143 @@ test('text keeps its contrast', async ({ page, browser }) => {
   await check('counting with result at 1280');
   await wide.close();
 });
+
+// ---- Task 2: markup touches and colour roles ----
+
+async function toBallot(page) {
+  await setupBooth(page);
+  await finishSetup(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await expect(tid(page, 'candidate-pres1')).toBeVisible();
+}
+
+test('candidates show a radio circle', async ({ page }) => {
+  await toBallot(page);
+  const cards = page.locator('[data-testid^="candidate-"]');
+  const n = await cards.count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 0; i < n; i++) await expect(cards.nth(i).locator('.radio')).toHaveCount(1);
+  await tid(page, 'candidate-pres1').click();
+  const dot = await tid(page, 'candidate-pres1').locator('.radio').evaluate((el) => getComputedStyle(el, '::after').backgroundColor);
+  expect(dot).toBe('rgb(7, 30, 56)');
+  const other = await tid(page, 'candidate-pres2').locator('.radio').evaluate((el) => getComputedStyle(el, '::after').backgroundColor);
+  expect(other).not.toBe('rgb(7, 30, 56)');
+});
+
+test('a long candidate name wraps beside its radio', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-360', 'phone width only');
+  const cfg = JSON.parse(fixtureText);
+  cfg.posts[0].candidates[0].name = 'Aishwarya Venkataraman-Subramaniam Iyers';
+  expect(cfg.posts[0].candidates[0].name).toHaveLength(40);
+  await page.goto('/');
+  await pickRole(page, 'role-booth');
+  await tid(page, 'config-text').fill(JSON.stringify(cfg));
+  await tid(page, 'load-config').click();
+  await tid(page, 'unlock-pin').fill('1234');
+  await tid(page, 'close-pin').fill('9876');
+  await finishSetup(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  const row = tid(page, 'candidate-pres1');
+  await expect(row).toBeVisible();
+  const m = await row.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, h: el.getBoundingClientRect().height }));
+  expect(m.sw).toBeLessThanOrEqual(m.cw);
+  expect(m.h).toBeGreaterThan(64);
+  await expect(row).toContainText('Aishwarya Venkataraman-Subramaniam Iyers');
+});
+
+test('danger buttons carry a warning icon and an outline', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  await sealBooth(page);
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  const close = tid(page, 'close-poll');
+  expect(await close.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(198, 40, 40)');
+  expect(await close.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await expect(close.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+  await close.click();
+  expect(await tid(page, 'confirm-close').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(198, 40, 40)');
+});
+
+test('session codes sit in a code panel', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  await sealBooth(page);
+  await expect(page.locator('.code-panel [data-testid="session-code"]')).toBeVisible();
+  const dashed = () => page.evaluate(() => [...document.body.querySelectorAll('*')].filter((el) => {
+    const cs = getComputedStyle(el);
+    return ['Top', 'Right', 'Bottom', 'Left'].some((s) => cs[`border${s}Style`] === 'dashed');
+  }).map((el) => el.className));
+  expect(await dashed()).toEqual([]);
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  await tid(page, 'close-poll').click();
+  await tid(page, 'confirm-close').click();
+  await expect(page.getByText('Poll closed. This cannot be reopened.')).toBeVisible();
+  await expect(page.locator('.code-panel [data-testid="session-code"]')).toBeVisible();
+  expect(await dashed()).toEqual([]);
+});
+
+test('green is only for completing', async ({ page, browser }) => {
+  const bg = (p, id) => tid(p, id).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const NAVY = 'rgb(7, 30, 56)';
+  const GREEN = 'rgb(10, 92, 46)';
+  await setupBooth(page);
+  await finishSetup(page);
+  expect(await bg(page, 'officer-unlock')).toBe(NAVY);
+  expect(await bg(page, 'seal')).toBe(NAVY);
+  await tid(page, 'officer-unlock').click();
+  for (const d of '1234') await tid(page, `pin-${d}`).click();
+  expect(await bg(page, 'pin-ok')).toBe(NAVY);
+  await tid(page, 'pin-ok').click();
+  await tid(page, 'candidate-pres1').click();
+  await tid(page, 'next').click();
+  for (const post of POSTS.slice(1)) { await tid(page, `candidate-${post}1`).click(); await tid(page, 'next').click(); }
+  expect(await bg(page, 'cast')).toBe(GREEN);
+
+  const wide = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const w = await wide.newPage();
+  await openCounting(w);
+  for (let booth = 1; booth <= 4; booth++) await addManual(w, await makeResult({ booth, sessionCode: `K7P-42${'QRST'[booth - 1]}` }));
+  await tid(w, 'declare-final').click();
+  expect(await bg(w, 'confirm-declare')).toBe(GREEN);
+  await wide.close();
+
+  const c = await browser.newContext({ viewport: page.viewportSize() });
+  const create = await c.newPage();
+  await create.goto('/');
+  await create.getByTestId('welcome-real').click();
+  await tid(create, 'role-create').click();
+  // fill a valid draft so Save is enabled (a disabled button is grey)
+  await tid(create, 'election-name-input').fill('Council Vote 2026');
+  for (let i = 0; i < 4; i++) {
+    for (const name of [`Candidate ${i}A`, `Candidate ${i}B`]) {
+      await tid(create, `add-candidate-${i}`).click();
+      const last = create.locator(`[data-testid^="cand-name-${i}-"]`).last();
+      await expect(last).toBeFocused();
+      await last.pressSequentially(name);
+    }
+  }
+  await expect(tid(create, 'save')).toBeEnabled();
+  expect(await bg(create, 'save')).toBe(NAVY);
+  await c.close();
+});
+
+test('the booth header carries its status', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  const tag = page.locator('.screen > h1 + .status-tag');
+  await expect(tag).toHaveText('Mock Poll');
+  await expect(page.locator('h1').first()).toHaveAccessibleName('Student Council Election 2026');
+  await sealBooth(page);
+  await expect(tag).toHaveText('Polling Open');
+  await expect(page.locator('h1').first()).toHaveAccessibleName(/^Booth 1 · Unit 1$/);
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  await tid(page, 'close-poll').click();
+  await tid(page, 'confirm-close').click();
+  await expect(tag).toHaveText('Poll Closed');
+  await expect(page.locator('h1').first()).toHaveAccessibleName(/^Poll closed · Booth 1 · Unit 1$/);
+});

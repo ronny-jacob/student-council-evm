@@ -46,6 +46,8 @@ textarea { min-height: 120px; font-family: var(--mono); }
 .btn.small { min-height: 56px; font-size: 1rem; background: #fff; color: var(--muted); border-color: var(--outline); }
 /* outlined danger: white, 2 px red outline, red text, a warning icon inside */
 .btn.danger-text, .tool.danger-text { background: #fff; color: var(--danger); border: 2px solid var(--danger); }
+body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:disabled) { background: #FBE9E9; }
+.btn.flag-accept { border-width: 2px; }
 .btn:active:not(:disabled):not(.big):not(.danger), .key:active:not(:disabled), .tool:active:not(:disabled), .candidate:active { background: var(--primary-container); }
 .btn:disabled, .key:disabled { opacity: 1; background: var(--disabled-bg); color: var(--disabled-fg); border-color: var(--disabled-line); cursor: not-allowed; }
 :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline: 2px solid transparent; box-shadow: var(--focus); }
@@ -55,10 +57,12 @@ textarea { min-height: 120px; font-family: var(--mono); }
 .error:empty { display: none; }
 .card { border: 1px solid var(--outline-card); border-radius: 4px; padding: 12px; background: var(--card); }
 .card + .card { margin-top: 12px; }
-.code { font-size: 2rem; font-weight: 600; letter-spacing: 0.08em; font-family: var(--mono); color: var(--primary); text-align: center; border: 1px solid var(--outline-card); border-left: 4px solid var(--brand); border-radius: 4px; padding: 16px; background: #fff; }
+/* cards stacked inside wrappers (results, flags, missing units) keep a 12 px gap */
+.flags, .missing-units, [data-testid="results"] { display: flex; flex-direction: column; gap: 12px; }
+.flags > .card + .card, .missing-units > .card + .card, [data-testid="results"] > .card + .card { margin-top: 0; }
 /* session-code panel: white, thin outline, red rule down the left edge, small label above a large monospace code */
-.code-panel, .code-box { background: #fff; border: 1px solid var(--outline-card); border-left: 4px solid var(--brand); border-radius: 4px; padding: 14px; text-align: left; }
-.code-panel-label, .code-box .label { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.code-panel { background: #fff; border: 1px solid var(--outline-card); border-left: 4px solid var(--brand); border-radius: 4px; padding: 14px; text-align: left; }
+.code-panel-label { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
 .code-panel-code { font-family: var(--mono); font-size: 1.7rem; font-weight: 600; letter-spacing: 0.08em; color: var(--primary); text-align: center; margin-top: 6px; }
 .wait { font-size: 1.2rem; font-weight: 500; text-align: center; padding: 16px 0; }
 .idle strong { font-size: 1.3rem; font-weight: 500; color: var(--primary); }
@@ -66,6 +70,7 @@ textarea { min-height: 120px; font-family: var(--mono); }
 .cards { display: flex; flex-direction: column; gap: 12px; }
 .candidate { min-height: 64px; justify-content: flex-start; gap: 12px; text-align: left; font-size: 1.1rem; padding: 15px 14px; border: 1px solid var(--outline); color: var(--fg); }
 .candidate[aria-checked="true"] { background: var(--primary-container); border: 2px solid var(--primary); padding: 14px 13px; }
+.cname { min-width: 0; overflow-wrap: anywhere; }
 .candidate img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; }
 /* radio circle on the left of a candidate row */
 .radio { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #5d5b60; display: flex; align-items: center; justify-content: center; }
@@ -127,8 +132,6 @@ tr.winner td { background: var(--primary-container); color: var(--primary); font
 .loaded-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .loaded-bar .btn { width: auto; }
 .scan-box, .manual-form { display: flex; flex-direction: column; gap: 10px; }
-.big-code { font-size: 1.8rem; font-weight: 600; letter-spacing: 0.08em; font-family: var(--mono); color: var(--primary); }
-.code-box { text-align: center; }
 /* Create election */
 .create { max-width: 760px; }
 .cands { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }

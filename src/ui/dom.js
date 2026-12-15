@@ -27,3 +27,30 @@ export function setChildren(el, ...children) {
   append(el, children);
   return el;
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// Small warning triangle for outlined danger buttons. Decorative: the button's text says it.
+export function warnIcon() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z');
+  path.setAttribute('fill', 'currentColor');
+  svg.append(path);
+  return svg;
+}
+
+// A session-code panel: small label above a large monospace code. The code element carries `testid`.
+export function codePanel({ label, code, testid }) {
+  return h('div', { class: 'code-panel' },
+    h('div', { class: 'code-panel-label' }, label),
+    h('div', { class: 'code-panel-code', testid }, code));
+}
+
+// Short status under the red title (place it directly after the h1).
+export function statusTag(text, testid) {
+  return h('p', { class: 'status-tag', testid }, text);
+}

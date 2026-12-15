@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, codePanel } from '../dom.js';
 import { configLoader } from '../config-loader.js';
 
 const PIN_RE = /^\d{4,6}$/;
@@ -56,7 +56,7 @@ export function recoveryScreen(ctx, code) {
   const ack = h('input', { type: 'checkbox', id: 'recovery-ack', testid: 'recovery-ack', onchange: () => { done.disabled = !ack.checked; } });
   return h('main', { class: 'screen' },
     h('h1', {}, 'Recovery code'),
-    h('p', { class: 'code', testid: 'recovery-code' }, code),
+    codePanel({ label: 'Recovery code', code, testid: 'recovery-code' }),
     h('p', {}, 'Write this on a slip and seal it in an envelope for the returning officer. It will not be shown again.'),
     h('label', { class: 'check', for: 'recovery-ack' }, ack, 'I have written the recovery code down'),
     done,

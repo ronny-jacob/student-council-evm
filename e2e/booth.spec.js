@@ -421,6 +421,6 @@ test('wrong PINs warn before the lock, and the lock counts down then lifts', asy
 test('the sealed and closed screens show the session code large', async ({ page }) => {
   await setupBooth(page);
   await sealBooth(page);
-  await expect(page.locator('.big-code')).toHaveText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
-  await expect(page.locator('.code-box')).toContainText('agents: write this down');
+  await expect(page.locator('.code-panel-code')).toHaveText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
+  await expect(page.locator('.code-panel')).toContainText('agents: write this down');
 });

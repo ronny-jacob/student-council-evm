@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, codePanel, statusTag, warnIcon } from '../dom.js';
 import { tallyTable } from './tally.js';
 import { renderQr } from '../../qr.js';
 import { encodeResult } from '../../result.js';
@@ -25,10 +25,9 @@ export function closedScreen(ctx, result) {
   ];
   return h('main', { class: 'screen' },
     h('h1', {}, `Poll closed · Booth ${result.booth} · Unit ${result.unit}`),
+    statusTag('Poll Closed'),
     h('p', { class: 'notice' }, 'Poll closed. This cannot be reopened.'),
-    h('div', { class: 'code-box' },
-      h('div', { class: 'label' }, 'Session code (agents: check it matches your sheet)'),
-      h('div', { class: 'big-code', testid: 'session-code' }, result.sessionCode)),
+    codePanel({ label: 'Session code (agents: check it matches your sheet)', code: result.sessionCode, testid: 'session-code' }),
     h('p', {}, 'Ballots cast: ', h('strong', { testid: 'ballots-cast' }, String(result.ballotsCast))),
     h('p', {}, 'Config ID: ', h('strong', { testid: 'closed-config-id' }, result.configId)),
     h('h2', {}, 'For the counting table: scan this QR code'),
@@ -38,7 +37,7 @@ export function closedScreen(ctx, result) {
     tallyTable(config, result.counts),
     h('h2', {}, 'If the QR code cannot be scanned, type these numbers'),
     h('pre', { class: 'manual', testid: 'manual-numbers' }, lines.join('\n')),
-    h('button', { class: 'btn small', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, 'Erase this device'),
+    h('button', { class: 'btn danger-text', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase this device'),
   );
 }
 

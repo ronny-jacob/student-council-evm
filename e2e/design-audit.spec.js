@@ -51,9 +51,12 @@ test('flag card: Accept and Reject have equal visual weight', async ({ page }) =
   await expect(tid(page, 'flag-card')).toBeVisible();
   const accept = tid(page, 'accept-flag');
   const reject = tid(page, 'reject-flag');
-  for (const prop of ['backgroundColor', 'color', 'borderTopColor']) {
+  // Reject is outlined red with a warning icon, Accept outlined navy: same fill, same outline weight, same size
+  for (const prop of ['backgroundColor', 'borderTopWidth', 'minHeight', 'fontWeight', 'fontSize']) {
     expect(await css(accept, prop)).toBe(await css(reject, prop));
   }
+  expect(await css(accept, 'borderTopColor')).toBe('rgb(7, 30, 56)');
+  expect(await css(reject, 'borderTopColor')).toBe('rgb(198, 40, 40)');
   expect(await css(accept, 'backgroundColor')).toBe('rgb(255, 255, 255)');
 });
 

@@ -18,6 +18,7 @@ export function ballotScreen(ctx) {
       class: 'candidate', type: 'button', role: 'radio', 'aria-checked': String(chosen === c.id), testid: `candidate-${c.id}`,
       onclick: () => { b.selections[post.id] = c.id; rerender(); },
     },
+      h('span', { class: 'radio', 'aria-hidden': 'true' }),
       c.photo ? h('img', { src: c.photo, alt: '' }) : null,
       h('span', { class: 'cname' }, c.name),
     ));

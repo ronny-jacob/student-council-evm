@@ -1,7 +1,7 @@
 // Counting station controller: loads the election, collects booth results, shows live results.
 // The tally (and expected session codes) are persisted after every change.
 
-import { h, setChildren } from './dom.js';
+import { h, setChildren, warnIcon, statusTag } from './dom.js';
 import { configLoader } from './config-loader.js';
 import { addForm } from './counting-screens/add.js';
 import { boothList, resultsView } from './counting-screens/results.js';
@@ -54,6 +54,8 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   );
   const workArea = h('div', { class: 'work', hidden: true });
   const loadedBar = h('div', { class: 'card loaded-bar no-print', hidden: true });
+  const finalTag = statusTag('Final · Declared');
+  finalTag.hidden = true;
   const finalNotice = h('p', { class: 'notice no-print', hidden: true }, 'Final result declared. Print it and have it signed.');
   const addToggle = h('button', { class: 'btn no-print', type: 'button', testid: 'add-another', hidden: true, onclick: () => { addOpen = true; layout(); } }, 'Add another booth result');
   let addOpen = false; // once declared, the add form stays folded away until the officer asks for it
@@ -96,7 +98,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   function renderControls() {
     const empty = !ui.tally || (ui.tally.entries.length === 0 && (ui.tally.lostUnits ?? []).length === 0);
     setChildren(controls, 
-      ui.tally && !demo ? h('button', { class: 'btn danger-text', type: 'button', testid: 'new-count', onclick: askNewCount }, 'Start a new count') : null,
+      ui.tally && !demo ? h('button', { class: 'btn danger-text', type: 'button', testid: 'new-count', onclick: askNewCount }, warnIcon(), 'Start a new count') : null,
       empty && !demo ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change role') : null,
     );
   }
@@ -131,11 +133,11 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         const old = { config: ui.config, id: ui.id };
         loader.showConfig(old.config, old.id);
         warn(`This will clear ${n} booth result(s) already entered. Continue?`,
-          h('button', { class: 'btn danger', type: 'button', testid: 'confirm-replace-config', onclick: async () => {
+          h('button', { class: 'btn danger-text', type: 'button', testid: 'confirm-replace-config', onclick: async () => {
             loader.showConfig(config, id);
             await applyConfig(config, id, raw);
             say('Election replaced. Tally cleared.');
-          } }, 'Clear and load'),
+          } }, warnIcon(), 'Clear and load'),
           h('button', { class: 'btn small', type: 'button', testid: 'cancel-replace-config', onclick: () => { loaderBox.hidden = true; say('Kept the current election and results.'); } }, 'Cancel'));
         return;
       }
@@ -232,6 +234,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     form.root.hidden = folded;
     addToggle.hidden = !(isFinal && !addOpen);
     finalNotice.hidden = !isFinal;
+    finalTag.hidden = !isFinal;
     const booths = [h('h2', {}, 'Booths added'), listBox];
     if (isFinal) {
       setChildren(workArea, printHeader, finalNotice, message, resultsBox, addToggle, form.root, flags, missingBox, ...booths, signatures);
@@ -264,8 +267,8 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         h('strong', { testid: 'flag-expected' }, ui.expected[expectedKey(e.booth, e.unit, e.sessionCode)] ?? 'not recorded')),
       h('p', {}, 'Session code in the result: ', h('strong', { testid: 'flag-received' }, e.sessionCode)),
       h('div', { class: 'flag-actions' },
-        h('button', { class: 'btn', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
-        h('button', { class: 'btn', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, 'Reject')),
+        h('button', { class: 'btn flag-accept', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
+        h('button', { class: 'btn danger-text', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, warnIcon(), 'Reject')),
     )));
     setChildren(missingBox, ...res.missingUnits.map(({ booth, unit }) => {
       const flagged = tally.entries.some((e) => e.booth === booth && e.unit === unit);
@@ -302,7 +305,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
 
   function askMarkLost(booth, unit) {
     warn(`Mark booth ${booth} unit ${unit} as lost? Do this only in front of the candidate agents. Its votes will not be counted.`,
-      h('button', { class: 'btn danger', type: 'button', testid: 'confirm-mark-lost', onclick: async () => {
+      h('button', { class: 'btn danger-text', type: 'button', testid: 'confirm-mark-lost', onclick: async () => {
         let next;
         try {
           next = markUnitLost(ui.tally, booth, unit);
@@ -313,7 +316,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         if (!(await save(next))) return;
         say(`Booth ${booth} unit ${unit} marked lost.`);
         refresh();
-      } }, 'Mark lost'),
+      } }, warnIcon(), 'Mark lost'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-mark-lost', onclick: () => say('Not marked.') }, 'Cancel'));
   }
 
@@ -422,8 +425,9 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   }
 
   setChildren(root, 
-    h('main', { class: 'screen counting' },
+    h('main', { class: 'screen surface counting' },
       h('h1', { class: 'no-print' }, 'Counting station'),
+      finalTag,
       loadedBar,
       loaderBox,
       workArea,

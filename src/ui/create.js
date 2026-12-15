@@ -1,4 +1,4 @@
-import { h, setChildren } from './dom.js';
+import { h, setChildren, warnIcon, codePanel } from './dom.js';
 import { newDraft, draftProblems, draftToConfig, configToDraft, moveItem } from '../election-draft.js';
 import { parseConfig, configId } from '../config.js';
 import { shrinkPhoto } from '../photo.js';
@@ -30,7 +30,7 @@ export async function mountCreate(root, store, { onLeave }) {
   const messageBox = h('p', { class: 'notice', role: 'status', testid: 'create-message' });
   const errorBox = h('p', { class: 'error-box', role: 'alert', testid: 'create-error' });
   const previewBtn = h('button', { class: 'btn', type: 'button', testid: 'preview', onclick: startPreview }, 'Preview ballot');
-  const saveBtn = h('button', { class: 'btn big primary', type: 'button', testid: 'save', onclick: save }, 'Save election file');
+  const saveBtn = h('button', { class: 'btn big', type: 'button', testid: 'save', onclick: save }, 'Save election file');
 
   function refreshStatus() {
     const problems = draftProblems(draft);
@@ -67,7 +67,7 @@ export async function mountCreate(root, store, { onLeave }) {
     return h('div', { class: 'card confirm', role: 'alertdialog', testid: 'create-confirm' },
       h('p', {}, h('strong', {}, c.text)),
       h('div', { class: 'row' },
-        h('button', { class: 'btn danger', type: 'button', testid: 'confirm-yes', onclick: () => { ui.confirm = null; c.onYes(); } }, c.yesLabel),
+        h('button', { class: 'btn danger-text', type: 'button', testid: 'confirm-yes', onclick: () => { ui.confirm = null; c.onYes(); } }, warnIcon(), c.yesLabel),
         h('button', { class: 'btn', type: 'button', testid: 'confirm-no', onclick: () => { ui.confirm = null; render(); } }, 'Cancel')));
   }
 
@@ -106,7 +106,7 @@ export async function mountCreate(root, store, { onLeave }) {
           h('button', { class: 'tool', type: 'button', testid: `cand-down-${i}-${j}`, 'aria-label': `Move ${who} down`, disabled: j === post.candidates.length - 1,
             onclick: () => moveCandidate(post, c, 1, 'down') }, '↓'),
           h('button', { class: 'tool danger-text', type: 'button', testid: `cand-remove-${i}-${j}`, 'aria-label': `Remove ${who}`,
-            onclick: () => removeCandidate(post, c) }, 'Remove'),
+            onclick: () => removeCandidate(post, c) }, warnIcon(), 'Remove'),
           c.photo ? h('button', { class: 'tool', type: 'button', testid: `cand-photo-remove-${i}-${j}`, 'aria-label': `Remove photo of ${who}`,
             onclick: () => { delete c.photo; rerender(); } }, 'Remove photo') : null)));
   }
@@ -151,7 +151,7 @@ export async function mountCreate(root, store, { onLeave }) {
           onclick: () => movePost(post, -1, 'up') }, '↑ Move up'),
         h('button', { class: 'tool', type: 'button', testid: `post-down-${i}`, 'aria-label': `Move ${label} down`, disabled: i === draft.posts.length - 1,
           onclick: () => movePost(post, 1, 'down') }, '↓ Move down'),
-        h('button', { class: 'tool danger-text', type: 'button', testid: `post-remove-${i}`, 'aria-label': `Remove post ${label}`, onclick: removePost }, 'Remove post')),
+        h('button', { class: 'tool danger-text', type: 'button', testid: `post-remove-${i}`, 'aria-label': `Remove post ${label}`, onclick: removePost }, warnIcon(), 'Remove post')),
       h('p', { class: 'help' }, 'Candidates appear on the ballot in this order.'),
       h('ol', { class: 'cands' }, post.candidates.map((c, j) => candidateRow(post, i, c, j))),
       h('button', { class: 'btn', type: 'button', testid: `add-candidate-${i}`, onclick: () => {
@@ -199,12 +199,12 @@ export async function mountCreate(root, store, { onLeave }) {
   });
 
   function editScreen() {
-    if (ui.confirm) return h('main', { class: 'screen create' }, h('h1', {}, 'Create election'), confirmCard());
+    if (ui.confirm) return h('main', { class: 'screen surface create' }, h('h1', {}, 'Create election'), confirmCard());
     const boothsInput = h('input', {
       type: 'number', id: 'booths', min: 1, max: 20, step: 1, inputmode: 'numeric', value: String(draft.booths), testid: 'booths-input',
       oninput: (e) => { draft.booths = e.target.value === '' ? NaN : Number(e.target.value); changed(); },
     });
-    return h('main', { class: 'screen create' },
+    return h('main', { class: 'screen surface create' },
       h('h1', {}, 'Create election'),
       h('p', { class: 'help' }, 'Fill this in once candidates are final. Your work is kept on this device as you type.'),
       messageBox,
@@ -304,11 +304,11 @@ export async function mountCreate(root, store, { onLeave }) {
     const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
     const note = h('p', { class: 'notice', role: 'status', testid: 'saved-note' }, s.note);
     const tooLongToPaste = s.raw.length > 60_000;
-    return h('main', { class: 'screen create' },
+    return h('main', { class: 'screen surface create' },
       h('h1', {}, 'Election file saved'),
       h('p', {}, 'The file ', h('strong', { testid: 'saved-name' }, s.name), ' should now be in this device\'s downloads. If it is not, tap Download again.'),
       h('p', {}, 'Write down this Config ID. Every booth and the counting laptop must show the same code after loading the file:'),
-      h('p', { class: 'code', testid: 'saved-config-id' }, s.id),
+      codePanel({ label: 'Config ID', code: s.id, testid: 'saved-config-id' }),
       h('p', { class: 'help' }, 'Next: send this file to each booth device and the counting laptop (for example by WhatsApp, email or a USB stick). On each one choose its role, choose this file (it loads at once), and check the Config ID.'),
       note,
       canShare ? h('button', { class: 'btn big', type: 'button', testid: 'share', onclick: async () => {
