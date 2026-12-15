@@ -1,0 +1,91 @@
+// Demo engine: drives the real BoothService and counting logic on its own database, `evm-demo`.
+// It never opens the real database `evm`. Only correct PINs are ever used, so the 5-wrong-PIN
+// lock can not trigger.
+
+import { openStore, deleteStore } from '../store.js';
+import { BoothService } from '../booth-service.js';
+import { buildResult } from '../result.js';
+import { parseConfig, configId } from '../config.js';
+import { newTally, addResult, normalizeSessionCode, expectedKey } from '../counting-logic.js';
+import { SAMPLE_ELECTION_TEXT, DEMO_PINS, AGENT_CODES, PREFILLED } from './sample.js';
+
+const DB = 'evm-demo';
+const CHEAT_BALLOTS = 10;
+
+export class DemoEngine {
+  #service;
+
+  constructor(store, service, config, id) {
+    this.store = store;
+    this.config = config;
+    this.id = id;
+    this.agentCodes = { ...AGENT_CODES };
+    this.#service = service;
+  }
+
+  static async start() {
+    await deleteStore(DB); // wipe anything a closed tab or reload left behind
+    const store = await openStore(DB);
+    const config = parseConfig(SAMPLE_ELECTION_TEXT);
+    const service = await BoothService.open(store);
+    await service.setup(config, { unlockPin: DEMO_PINS.unlock, closePin: DEMO_PINS.close });
+    const sessionCode = await service.seal(DEMO_PINS.close, { booth: 1, unit: 1 });
+    const engine = new DemoEngine(store, service, config, await configId(config));
+    engine.agentCodes[1] = sessionCode;
+    return engine;
+  }
+
+  async #castVoters(n) {
+    const posts = this.config.posts;
+    for (let i = 0; i < n; i++) {
+      if (!(await this.#service.unlock(DEMO_PINS.unlock))) throw new Error('demo-unlock-failed');
+      const selections = {};
+      for (const p of posts) selections[p.id] = p.candidates[i % p.candidates.length].id;
+      await this.#service.cast(selections);
+    }
+  }
+
+  addVoters(n) {
+    return this.#castVoters(n);
+  }
+
+  async closeBooth() {
+    if (!(await this.#service.close(DEMO_PINS.close))) throw new Error('demo-close-failed');
+    return buildResult(this.#service.state);
+  }
+
+  async prepareCounting({ fresh }) {
+    const { store, config, id } = this;
+    await store.put('counting-config', SAMPLE_ELECTION_TEXT);
+    const existing = await store.get('tally');
+    if (fresh || !existing || existing.configId !== id) {
+      let tally = newTally(config, id);
+      for (const booth of [2, 3, 4]) {
+        const { ballotsCast, counts } = PREFILLED[booth];
+        const result = { v: 1, configId: id, booth, unit: 1, sessionCode: AGENT_CODES[booth], ballotsCast, counts };
+        tally = addResult(tally, config, result, { expectedSessionCode: AGENT_CODES[booth] }).tally;
+      }
+      await store.put('tally', tally);
+    }
+    const expected = {};
+    for (const booth of [1, 2, 3, 4]) {
+      const code = normalizeSessionCode(this.agentCodes[booth]);
+      expected[expectedKey(booth, 1, code)] = code;
+    }
+    await store.put('expected-sessions', expected);
+  }
+
+  // The cheat: wipe the closed booth and start it again as booth 1 unit 1 with a new session code.
+  async cheat() {
+    if (!(await this.#service.erase(DEMO_PINS.close))) throw new Error('demo-erase-failed');
+    await this.#service.setup(this.config, { unlockPin: DEMO_PINS.unlock, closePin: DEMO_PINS.close });
+    if (!(await this.#service.seal(DEMO_PINS.close, { booth: 1, unit: 1 }))) throw new Error('demo-seal-failed');
+    await this.#castVoters(CHEAT_BALLOTS);
+    return this.closeBooth();
+  }
+
+  async leave() {
+    this.store.close();
+    await deleteStore(DB);
+  }
+}

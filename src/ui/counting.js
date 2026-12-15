@@ -7,13 +7,11 @@ import { addForm } from './counting-screens/add.js';
 import { boothList, resultsView } from './counting-screens/results.js';
 import { parseConfig, configId } from '../config.js';
 import {
-  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, CountError, declareFinal,
+  newTally, addResult, resolveFlag, finalResults, markUnitLost, normalizeSessionCode, expectedKey, CountError, declareFinal,
 } from '../counting-logic.js';
 import { decodeResult, verifyResult, ResultError } from '../result.js';
 
 const INT_RE = /^\d+$/;
-// Expected session codes are kept per entry: booth + unit + session code (normalised).
-const key = (booth, unit, session) => `${booth}-${unit}-${normalizeSessionCode(session) ?? session}`;
 
 const COUNT_MESSAGES = {
   'wrong-election': 'This result is from a different election. Check the config ID matches the booth.',
@@ -236,7 +234,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
       h('p', {}, `Booth ${e.booth} unit ${e.unit} is flagged.`),
       e.flag === 'unit-clash' ? h('p', {}, CLASH_MESSAGE(e)) : null,
       h('p', {}, 'Session code typed from the agents\' sheet: ',
-        h('strong', { testid: 'flag-expected' }, ui.expected[key(e.booth, e.unit, e.sessionCode)] ?? 'not recorded')),
+        h('strong', { testid: 'flag-expected' }, ui.expected[expectedKey(e.booth, e.unit, e.sessionCode)] ?? 'not recorded')),
       h('p', {}, 'Session code in the result: ', h('strong', { testid: 'flag-received' }, e.sessionCode)),
       h('button', { class: 'btn primary', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
       h('button', { class: 'btn danger', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, 'Reject'),
@@ -321,8 +319,8 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
         h('button', { class: 'btn small', type: 'button', testid: 'cancel-extra', onclick: () => { ui.pending = null; say('Not added.'); refresh(); } }, 'Cancel'));
       return;
     }
-    const expectedKey = key(result.booth, result.unit, result.sessionCode);
-    if (!(await save(out.tally, { ...ui.expected, [expectedKey]: expectedSessionCode }))) return;
+    const entryKey = expectedKey(result.booth, result.unit, result.sessionCode);
+    if (!(await save(out.tally, { ...ui.expected, [entryKey]: expectedSessionCode }))) return;
     if (out.outcome === 'flagged') {
       warn(out.reason === 'unit-clash' ? CLASH_MESSAGE(result) : MISMATCH_MESSAGE(result));
     } else {

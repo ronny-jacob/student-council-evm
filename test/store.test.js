@@ -12,4 +12,13 @@ describe('store', () => {
     expect(await again.get('x')).toBeUndefined();
     again.close();
   });
+
+  it('deleteStore does not hang when another handle is still open', async () => {
+    const s = await openStore('t2');
+    await s.put('x', 1);
+    await deleteStore('t2'); // s is deliberately left open
+    const again = await openStore('t2');
+    expect(await again.get('x')).toBeUndefined();
+    again.close();
+  });
 });

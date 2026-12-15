@@ -28,6 +28,8 @@ export async function openStore(dbName = 'evm') {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  // An open handle must never block deleteStore (a demo wipe, a version change from another tab).
+  db.onversionchange = () => db.close();
   try {
     globalThis.navigator?.storage?.persist?.();
   } catch {

@@ -18,6 +18,9 @@ export function normalizeSessionCode(input) {
   return SESSION_RE.test(code) ? code : null;
 }
 
+// Expected session codes are kept per entry: booth + unit + session code (normalised).
+export const expectedKey = (booth, unit, session) => `${booth}-${unit}-${normalizeSessionCode(session) ?? session}`;
+
 const sameEntry = (e, booth, unit, sessionCode) =>
   e.booth === booth && e.unit === unit && normalize(e.sessionCode) === normalize(sessionCode);
 const lostOf = (tally) => tally.lostUnits ?? [];
