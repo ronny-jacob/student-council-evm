@@ -1,0 +1,168 @@
+import { test, expect } from '@playwright/test';
+import { makeResult, fixtureText } from './helpers.js';
+
+const tid = (page, id) => page.getByTestId(id);
+const POSTS = ['pres', 'vp', 'gensec', 'treas'];
+
+async function enterPin(page, pin) {
+  for (const d of pin) await tid(page, `pin-${d}`).click();
+  await tid(page, 'pin-ok').click();
+}
+
+// Booth with the fixture loaded, PINs set, recovery code acknowledged: lands on the mock poll.
+async function setupBooth(page) {
+  await page.goto('/');
+  await tid(page, 'role-booth').click();
+  await tid(page, 'config-text').fill(fixtureText);
+  await tid(page, 'load-config').click();
+  await tid(page, 'unlock-pin').fill('1234');
+  await tid(page, 'close-pin').fill('9876');
+}
+async function finishSetup(page) {
+  await tid(page, 'do-setup').click();
+  await tid(page, 'recovery-ack').check();
+  await tid(page, 'recovery-done').click();
+}
+
+async function sealBooth(page) {
+  await tid(page, 'reset-mock').click();
+  await enterPin(page, '9876');
+  await expect(page.getByText('All counts are zero')).toBeVisible();
+  await tid(page, 'seal').click();
+  await tid(page, 'seal-booth').selectOption('1');
+  await tid(page, 'seal-next').click();
+  await enterPin(page, '9876');
+  await expect(tid(page, 'session-code')).toBeVisible();
+}
+
+async function openCounting(page) {
+  await page.goto('/');
+  await tid(page, 'role-counting').click();
+  await tid(page, 'config-text').fill(fixtureText);
+  await tid(page, 'load-config').click();
+  await expect(tid(page, 'loaded-config-id')).toBeVisible();
+}
+
+async function addManual(page, result) {
+  await tid(page, 'expected-session').fill(result.sessionCode);
+  await tid(page, 'manual').click();
+  await tid(page, 'add-booth').fill(String(result.booth));
+  await tid(page, 'add-unit').fill(String(result.unit));
+  for (const [post, cs] of Object.entries(result.counts)) {
+    for (const [cand, n] of Object.entries(cs)) await tid(page, `count-${post}-${cand}`).fill(String(n));
+  }
+  await tid(page, 'manual-ballots').fill(String(result.ballotsCast));
+  await tid(page, 'manual-session').fill(result.sessionCode);
+  await tid(page, 'manual-checksum').fill(result.checksum.toLowerCase());
+  await tid(page, 'manual-submit').click();
+  await expect(tid(page, 'add-message')).not.toBeEmpty();
+}
+
+const css = (page, selector, prop) => page.locator(selector).first().evaluate((el, p) => getComputedStyle(el)[p], prop);
+
+// Returns the visible text elements whose contrast against their background is too low.
+function lowContrast(page) {
+  return page.evaluate(() => {
+    const parse = (c) => c.match(/[\d.]+/g).map(Number);
+    const lum = ([r, g, b]) => {
+      const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const bgOf = (el) => {
+      for (let e = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor);
+        if (c.length === 3 || c[3] > 0) return c;
+      }
+      return [255, 255, 255];
+    };
+    const bad = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!own || !el.getClientRects().length) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden') continue;
+      const fg = parse(cs.color);
+      const [l1, l2] = [lum(fg), lum(bgOf(el))].sort((a, b) => b - a);
+      const ratio = (l1 + 0.05) / (l2 + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+      if (ratio < (large ? 3 : 4.5)) bad.push(`${el.tagName}.${el.className} "${el.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)}`);
+    }
+    return bad;
+  });
+}
+
+test('screens use the civic look', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1').first()).toBeVisible();
+  expect(await css(page, 'body', 'backgroundColor')).toBe('rgb(246, 241, 231)');
+  expect(await css(page, 'h1', 'backgroundColor')).toBe('rgb(20, 33, 61)');
+  expect(await css(page, 'h1', 'fontFamily')).toContain('Georgia');
+});
+
+test('the mock-poll banner is gold', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  await expect(page.locator('.banner')).toBeVisible();
+  expect(await css(page, '.banner', 'backgroundColor')).toBe('rgb(201, 162, 39)');
+});
+
+test('a selected candidate is navy', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await tid(page, 'candidate-pres1').click();
+  await expect(tid(page, 'candidate-pres1')).toHaveAttribute('aria-checked', 'true');
+  expect(await tid(page, 'candidate-pres1').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(20, 33, 61)');
+});
+
+test('the printout stays black on white', async ({ page }) => {
+  await openCounting(page);
+  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await page.emulateMedia({ media: 'print' });
+  expect(await css(page, 'body', 'backgroundColor')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, 'h1', 'color')).toBe('rgb(0, 0, 0)');
+});
+
+test('text keeps its contrast', async ({ page, browser }) => {
+  let current = page;
+  const check = async (name) => expect(await lowContrast(current), name).toEqual([]);
+
+  await page.goto('/');
+  await check('first screen');
+  await setupBooth(page);
+  await check('booth setup');
+  await finishSetup(page);
+  await check('mock poll');
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await check('ballot');
+  await tid(page, 'candidate-pres1').click();
+  await check('ballot with selection');
+  // review screen
+  await tid(page, 'next').click();
+  for (const post of POSTS.slice(1)) { await tid(page, `candidate-${post}1`).click(); await tid(page, 'next').click(); }
+  await check('review');
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'recorded')).toBeVisible();
+  await check('recorded');
+  await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible({ timeout: 10_000 });
+  await sealBooth(page);
+  await check('sealed idle');
+  await tid(page, 'officer-menu').click();
+  await enterPin(page, '9876');
+  await tid(page, 'close-poll').click();
+  await tid(page, 'confirm-close').click();
+  await expect(tid(page, 'tally')).toBeVisible();
+  await check('closed');
+
+  // the counting laptop is a separate device: fresh storage
+  const ctx = await browser.newContext({ viewport: page.viewportSize() });
+  current = await ctx.newPage();
+  await openCounting(current);
+  await check('counting loaded');
+  await addManual(current, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await check('counting with result');
+  await ctx.close();
+});
