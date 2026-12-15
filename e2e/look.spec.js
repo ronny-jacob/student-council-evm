@@ -425,3 +425,18 @@ test('the booth header carries its status', async ({ page }) => {
   await expect(tag).toHaveText('Poll Closed');
   await expect(page.locator('h1').first()).toHaveAccessibleName(/^Poll closed · Booth 1 · Unit 1$/);
 });
+
+test('a pressed outlined danger button turns light red, not navy-tint', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  const btn = tid(page, 'erase-device'); // non-big outlined danger button
+  await btn.scrollIntoViewIfNeeded();
+  const box = await btn.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const bg = await btn.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).toBe('rgb(251, 233, 233)');
+  expect(bg).not.toBe('rgb(231, 236, 243)');
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+});

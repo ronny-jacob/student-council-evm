@@ -48,7 +48,7 @@ textarea { min-height: 120px; font-family: var(--mono); }
 .btn.danger-text, .tool.danger-text { background: #fff; color: var(--danger); border: 2px solid var(--danger); }
 body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:disabled) { background: #FBE9E9; }
 .btn.flag-accept { border-width: 2px; }
-.btn:active:not(:disabled):not(.big):not(.danger), .key:active:not(:disabled), .tool:active:not(:disabled), .candidate:active { background: var(--primary-container); }
+.btn:active:not(:disabled):not(.big):not(.danger):not(.danger-text), .key:active:not(:disabled), .tool:active:not(:disabled), .candidate:active { background: var(--primary-container); }
 .btn:disabled, .key:disabled { opacity: 1; background: var(--disabled-bg); color: var(--disabled-fg); border-color: var(--disabled-line); cursor: not-allowed; }
 :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline: 2px solid transparent; box-shadow: var(--focus); }
 .banner { background: var(--primary); color: #fff; font-weight: 700; padding: 12px; text-align: center; border-radius: 4px; }
