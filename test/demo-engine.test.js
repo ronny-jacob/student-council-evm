@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
 import { DemoEngine } from '../src/demo/engine.js';
 import { SAMPLE_ELECTION_TEXT, PREFILLED, AGENT_CODES, DEMO_PINS } from '../src/demo/sample.js';
+import { encodeResult, decodeResult, verifyResult } from '../src/result.js';
 import { openStore } from '../src/store.js';
 import { parseConfig } from '../src/config.js';
 import { addResult, finalResults, normalizeSessionCode, expectedKey } from '../src/counting-logic.js';
@@ -84,6 +85,21 @@ describe('demo engine', () => {
     const out = addResult(tally, e.config, cheat, { expectedSessionCode: e.agentCodes[1] });
     expect(out.outcome).toBe('flagged');
     expect(out.reason).toBe('session-mismatch');
+    await e.leave();
+  });
+
+  it('prefilled booths are real results that survive the QR path with a valid checksum', async () => {
+    const e = await DemoEngine.start();
+    for (const booth of [2, 3, 4]) {
+      const r = await e.prefilledResult(booth);
+      expect(typeof r.checksum).toBe('string');
+      expect(await verifyResult(r)).toBe(true);
+      const back = await decodeResult(encodeResult(r));
+      expect(back).toEqual(r);
+      expect(back.sessionCode).toBe(AGENT_CODES[booth]);
+    }
+    await e.prepareCounting({ fresh: true });
+    expect((await e.store.get('tally')).entries).toHaveLength(3);
     await e.leave();
   });
 

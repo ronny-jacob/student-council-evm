@@ -54,6 +54,14 @@ export class DemoEngine {
     return buildResult(this.#service.state);
   }
 
+  // A real, checksummed BoothResult for a prefilled booth, built by buildResult from a closed state.
+  prefilledResult(booth, { ballotsCast, counts } = PREFILLED[booth]) {
+    return buildResult({
+      phase: 'closed', configId: this.id, booth, unit: 1, sessionCode: AGENT_CODES[booth],
+      ballotsCast, counts: structuredClone(counts),
+    });
+  }
+
   async prepareCounting({ fresh }) {
     const { store, config, id } = this;
     await store.put('counting-config', SAMPLE_ELECTION_TEXT);
@@ -62,7 +70,7 @@ export class DemoEngine {
       let tally = newTally(config, id);
       for (const booth of [2, 3, 4]) {
         const { ballotsCast, counts } = PREFILLED[booth];
-        const result = { v: 1, configId: id, booth, unit: 1, sessionCode: AGENT_CODES[booth], ballotsCast, counts };
+        const result = await this.prefilledResult(booth, { ballotsCast, counts });
         tally = addResult(tally, config, result, { expectedSessionCode: AGENT_CODES[booth] }).tally;
       }
       await store.put('tally', tally);
