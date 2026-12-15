@@ -93,19 +93,23 @@ function lowContrast(page) {
   });
 }
 
-test('screens use the civic look', async ({ page }) => {
+test('screens use the portal look', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('h1').first()).toBeVisible();
-  expect(await css(page, 'body', 'backgroundColor')).toBe('rgb(246, 241, 231)');
-  expect(await css(page, 'h1', 'backgroundColor')).toBe('rgb(20, 33, 61)');
-  expect(await css(page, 'h1', 'fontFamily')).toContain('Georgia');
+  expect(await css(page, 'body', 'backgroundColor')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, 'h1', 'backgroundColor')).toBe('rgb(156, 35, 27)');
+  expect(await css(page, 'h1', 'color')).toBe('rgb(255, 255, 255)');
+  const font = await css(page, 'h1', 'fontFamily');
+  expect(font).not.toContain('Georgia');
+  expect(font).toContain('system-ui');
 });
 
-test('the mock-poll banner is gold', async ({ page }) => {
+test('the mock-poll banner is a navy strip', async ({ page }) => {
   await setupBooth(page);
   await finishSetup(page);
   await expect(page.locator('.banner')).toBeVisible();
-  expect(await css(page, '.banner', 'backgroundColor')).toBe('rgb(201, 162, 39)');
+  expect(await css(page, '.banner', 'backgroundColor')).toBe('rgb(7, 30, 56)');
+  expect(await css(page, '.banner', 'color')).toBe('rgb(255, 255, 255)');
 });
 
 // The title bar spans the full viewport width and sits flush at the top.
@@ -132,7 +136,7 @@ test('the title bar is full width and first, even under a banner', async ({ page
   await ctx.close();
 });
 
-test('a winner row is a soft gold tint', async ({ browser }) => {
+test('a winner row is tinted and tagged', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   await openCounting(page);
@@ -140,19 +144,54 @@ test('a winner row is a soft gold tint', async ({ browser }) => {
   await tid(page, 'declare-final').click();
   await tid(page, 'confirm-declare').click();
   await expect(page.locator('tr.winner td').first()).toBeVisible();
-  expect(await css(page, 'tr.winner td', 'backgroundColor')).toBe('rgb(251, 243, 214)');
+  expect(await css(page, 'tr.winner td', 'backgroundColor')).toBe('rgb(231, 236, 243)');
+  await expect(page.locator('tr.winner').first().getByText('Winner')).toBeVisible();
   expect(await lowContrast(page)).toEqual([]);
   await ctx.close();
 });
 
-test('a selected candidate is navy', async ({ page }) => {
+test('a selected candidate is outlined in navy', async ({ page }) => {
   await setupBooth(page);
   await finishSetup(page);
   await tid(page, 'officer-unlock').click();
   await enterPin(page, '1234');
   await tid(page, 'candidate-pres1').click();
   await expect(tid(page, 'candidate-pres1')).toHaveAttribute('aria-checked', 'true');
-  expect(await tid(page, 'candidate-pres1').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(20, 33, 61)');
+  const chosen = tid(page, 'candidate-pres1');
+  expect(await chosen.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(231, 236, 243)');
+  expect(await chosen.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(7, 30, 56)');
+});
+
+test('the focus ring shows on navy and white', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  const ring = async (id) => {
+    await tid(page, id).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(tid(page, id)).toBeFocused();
+    const shadow = await tid(page, id).evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow, id).toContain('rgb(7, 30, 56)');
+    expect(shadow, id).toContain('rgb(255, 255, 255)');
+  };
+  await ring('officer-unlock'); // navy button
+  await sealBooth(page);
+  await ring('officer-menu'); // white button
+});
+
+test('disabled Next looks different from Back', async ({ page }) => {
+  await setupBooth(page);
+  await finishSetup(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await tid(page, 'candidate-pres1').click();
+  await tid(page, 'next').click();
+  // post 2, nothing chosen yet: Back is enabled, Next is disabled
+  await expect(tid(page, 'next')).toBeDisabled();
+  await expect(tid(page, 'back')).toBeEnabled();
+  const bg = (id) => tid(page, id).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await bg('next')).not.toBe(await bg('back'));
+  expect(await tid(page, 'back').evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
 });
 
 test('the printout stays black on white', async ({ page }) => {
@@ -203,4 +242,13 @@ test('text keeps its contrast', async ({ page, browser }) => {
   await addManual(current, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
   await check('counting with result');
   await ctx.close();
+
+  // the counting station on a laptop: muted text on the grey page
+  const wide = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  current = await wide.newPage();
+  await openCounting(current);
+  await check('counting loaded at 1280');
+  await addManual(current, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  await check('counting with result at 1280');
+  await wide.close();
 });

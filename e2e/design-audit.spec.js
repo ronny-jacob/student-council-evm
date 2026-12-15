@@ -112,10 +112,10 @@ test('after declaring, Final leads and the add form is folded away', async ({ pa
 test('mock screen: Erase this device is red and apart, Seal is the main step', async ({ page }) => {
   await setupBooth(page);
   const erase = tid(page, 'erase-device');
-  expect(await css(erase, 'color')).toBe('rgb(164, 0, 0)');
-  expect(await css(erase, 'borderTopColor')).toBe('rgb(164, 0, 0)');
+  expect(await css(erase, 'color')).toBe('rgb(198, 40, 40)');
+  expect(await css(erase, 'borderTopColor')).toBe('rgb(198, 40, 40)');
   expect(await css(erase, 'backgroundColor')).toBe('rgb(255, 255, 255)');
-  expect(await css(tid(page, 'seal'), 'backgroundColor')).toBe('rgb(20, 33, 61)');
+  expect(await css(tid(page, 'seal'), 'backgroundColor')).toBe('rgb(7, 30, 56)');
   expect(await css(tid(page, 'show-mock-tally'), 'backgroundColor')).toBe('rgb(255, 255, 255)');
   const seal = await tid(page, 'seal').boundingBox();
   const e = await erase.boundingBox();
@@ -156,7 +156,7 @@ test('Start a new count sits after the results, in red', async ({ page }) => {
     return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   expect(after).toBe(true);
-  expect(await css(btn, 'color')).toBe('rgb(164, 0, 0)');
+  expect(await css(btn, 'color')).toBe('rgb(198, 40, 40)');
   expect(await css(btn, 'backgroundColor')).toBe('rgb(255, 255, 255)');
   await btn.click();
   await expect(tid(page, 'confirm-new-count')).toBeVisible();
