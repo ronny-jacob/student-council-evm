@@ -33,6 +33,6 @@ export async function addOutcome(page) {
   await page.waitForFunction(() => {
     const m = document.querySelector('[data-testid="add-message"]');
     const sn = document.querySelector('.snack');
-    return Boolean(m?.textContent.trim()) || Boolean(sn && !sn.hidden);
+    return Boolean(m?.textContent.trim()) || Boolean(sn?.classList.contains('show'));
   });
 }

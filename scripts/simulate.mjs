@@ -315,11 +315,11 @@ async function addResult(r, { expected = r.session, manual = false } = {}) {
   const outcome = () => page.evaluate(() => {
     const m = document.querySelector('[data-testid="add-message"]')?.textContent.trim();
     const sn = document.querySelector('.snack');
-    return m || (sn && !sn.hidden ? sn.textContent.trim() : '');
+    return m || (sn?.classList.contains('show') ? sn.textContent.trim() : '');
   });
   await page.waitForFunction(() => {
     const sn = document.querySelector('.snack');
-    return Boolean(document.querySelector('[data-testid="add-message"]')?.textContent.trim()) || Boolean(sn && !sn.hidden);
+    return Boolean(document.querySelector('[data-testid="add-message"]')?.textContent.trim()) || Boolean(sn?.classList.contains('show'));
   }, null, { timeout: 15_000 });
   let msg = await outcome();
   if (/Add this as an extra unit\?/.test(msg)) {
@@ -330,7 +330,7 @@ async function addResult(r, { expected = r.session, manual = false } = {}) {
     await page.waitForFunction(() => {
       const sn = document.querySelector('.snack');
       const m = document.querySelector('[data-testid="add-message"]')?.textContent.trim() ?? '';
-      return (sn && !sn.hidden) || (m && !/extra unit\?/.test(m));
+      return sn?.classList.contains('show') || (m && !/extra unit\?/.test(m));
     }, null, { timeout: 15_000 });
     msg = await outcome();
   }

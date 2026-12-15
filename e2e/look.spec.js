@@ -511,8 +511,33 @@ test('a slide-up message leaves the bottom buttons readable', async ({ page, con
   await downloadP;
   await tid(page, 'copy-text').click();
   await expect(page.locator('.snack')).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.evaluate(() => { const e = document.scrollingElement; e.scrollTop = e.scrollHeight; });
+  expect(await page.evaluate(() => { const e = document.scrollingElement; return e.scrollHeight - e.scrollTop - e.clientHeight; })).toBeLessThan(2);
   const snack = await page.locator('.snack').boundingBox();
   const last = await tid(page, 'back-to-edit').boundingBox();
   expect(last.y + last.height).toBeLessThanOrEqual(snack.y);
+});
+
+test('the live region is always rendered, and fills on a success', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await pickRole(page, 'role-create');
+  await tid(page, 'election-name-input').fill('Council Vote 2026');
+  const names = [['Asha Rao', 'Vikram Shah'], ['Meera Iyer', 'Kabir Das'], ['Rohan Gupta', 'Sara Khan'], ['Dev Patel', 'Nina Joseph']];
+  for (let i = 0; i < 4; i++) {
+    for (const n of names[i]) {
+      await tid(page, `add-candidate-${i}`).click();
+      await page.locator(`[data-testid^="cand-name-${i}-"]`).last().pressSequentially(n);
+    }
+  }
+  const downloadP = page.waitForEvent('download');
+  await tid(page, 'save').click();
+  await downloadP;
+  // present before any snack shows (Create clears it on render, so it exists by now), never display:none
+  const live = page.locator('[role="status"][data-testid="snack"]');
+  await expect(live).toBeAttached();
+  expect(await live.evaluate((el) => getComputedStyle(el).display)).not.toBe('none');
+  await expect(live).toHaveText('');
+  await tid(page, 'copy-text').click();
+  await expect(live).toHaveText('File text copied.');
 });
