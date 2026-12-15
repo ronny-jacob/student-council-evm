@@ -194,6 +194,39 @@ test('disabled Next looks different from Back', async ({ page }) => {
   expect(await tid(page, 'back').evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
 });
 
+test('the demo is a white page, even on its counting step', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await tid(page, 'welcome-demo').click();
+  await tid(page, 'officer-unlock').click();
+  await tid(page, 'pin-ok').click();
+  for (const p of ['p1', 'p2', 'p3', 'p4']) {
+    await tid(page, `candidate-${p}c1`).click();
+    await tid(page, 'next').click();
+  }
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'recorded')).toBeVisible();
+  await page.clock.runFor(61_000);
+  await tid(page, 'demo-more-voters').click();
+  await tid(page, 'demo-close-booth').click();
+  await tid(page, 'demo-to-counting').click();
+  await expect(tid(page, 'booth-list')).toBeVisible();
+  expect(await css(page, 'body', 'backgroundColor')).toBe('rgb(255, 255, 255)');
+});
+
+test('post titles on the results are lighter and smaller than the section heading', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await openCounting(page);
+  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  const h3 = tid(page, 'results').locator('h3').first();
+  await expect(h3).toBeVisible();
+  expect(await h3.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('500');
+  const size = (l) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size(h3)).toBeLessThan(await size(tid(page, 'results').locator('h2').first()));
+  await ctx.close();
+});
+
 test('the printout stays black on white', async ({ page }) => {
   await openCounting(page);
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));

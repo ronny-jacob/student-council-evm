@@ -15,11 +15,12 @@
 * { box-sizing: border-box; }
 body { margin: 0; overflow-x: clip; background: var(--page); color: var(--fg); line-height: 1.4; }
 /* the laptop pages (counting station, Create Election) sit on a light grey page with white cards */
-body:has(.screen.surface, .counting, .create) { background: var(--page-grey); }
+body:has(.screen.surface, .counting, .create):not(:has(.demo-stage)) { background: var(--page-grey); }
 .screen { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 h1, h2 { font-weight: 500; }
 h1 { font-size: 1.4rem; margin: 0.3em 0; }
 h2 { font-size: 1.15rem; margin: 0.5em 0 0; }
+h3 { font-size: 0.9rem; font-weight: 500; margin: 0 0 6px; }
 /* Title bar: every screen's h1 is a full-width brick-red bar, always first on the screen (order -1, so a banner
    or demo strip in the same .screen sits directly under it). Later screens reuse it by putting an h1 directly in a .screen. */
 .screen > h1 { order: -1; background: var(--brand); color: #fff; margin: -16px calc(50% - 50vw) 0; padding: 18px calc(50vw - 50%); }
