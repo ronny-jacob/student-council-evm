@@ -10,6 +10,17 @@ function reqPromise(req) {
   });
 }
 
+// Deletes a whole database. Close every open handle on it first (store.close()); a handle left open
+// blocks the deletion, and this then resolves only once the deletion has actually completed.
+export function deleteStore(dbName) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(dbName);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+    // onblocked is only a notice: the delete finishes (onsuccess) when the other handles close.
+  });
+}
+
 export async function openStore(dbName = 'evm') {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open(dbName, 1);
@@ -32,6 +43,9 @@ export async function openStore(dbName = 'evm') {
   }
 
   return {
+    close() {
+      db.close();
+    },
     async get(key) {
       const tx = db.transaction(STORE, 'readonly');
       return reqPromise(tx.objectStore(STORE).get(key));

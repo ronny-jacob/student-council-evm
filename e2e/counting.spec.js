@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { makeResult, fixtureText } from './helpers.js';
+import { makeResult, fixtureText, pickRole } from './helpers.js';
 import { encodeResult } from '../src/result.js';
 
 const tid = (page, id) => page.getByTestId(id);
 
 async function openCounting(page) {
   await page.goto('/');
-  await tid(page, 'role-counting').click();
+  await pickRole(page, 'role-counting');
   await tid(page, 'config-text').fill(fixtureText);
   await tid(page, 'load-config').click();
   await expect(tid(page, 'loaded-config-id')).toBeVisible();
@@ -296,10 +296,10 @@ test('start a new count clears results but keeps the election; change role only 
   await tid(page, 'new-count').click();
   await tid(page, 'confirm-new-count').click();
   await tid(page, 'change-role').click();
-  await expect(tid(page, 'role-booth')).toBeVisible();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
   await page.reload();
-  await expect(tid(page, 'role-booth')).toBeVisible();
-  await tid(page, 'role-counting').click();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
+  await pickRole(page, 'role-counting');
   await expect(tid(page, 'loaded-config-id')).toHaveCount(0); // election file was cleared too
   await expect(tid(page, 'config-text')).toBeVisible();
 });

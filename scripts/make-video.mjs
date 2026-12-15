@@ -84,6 +84,10 @@ async function shot(page, caption, { highlight, secs, who } = {}) {
 }
 
 const tid = (page, id) => page.getByTestId(id);
+async function pickRole(page, id) {
+  await tid(page, 'welcome-real').click();
+  await tid(page, id).click();
+}
 async function pin(page, digits) {
   for (const d of digits) await tid(page, `pin-${d}`).click();
   await tid(page, 'pin-ok').click();
@@ -114,6 +118,7 @@ const makerCtx = await browser.newContext({ viewport: { width: 560, height: 860 
 const maker = await makerCtx.newPage();
 await maker.goto(BASE);
 part = 'Part 0 · Creating the election file';
+await maker.getByTestId('welcome-real').click();
 await shot(maker, 'After nominations close, the returning officer opens the app and chooses Create election file.', { highlight: maker.getByTestId('role-create'), who: 'Returning officer' });
 await maker.getByTestId('role-create').click();
 await maker.getByTestId('election-name-input').fill('Student Council Election 2026');
@@ -146,6 +151,7 @@ await booth.clock.install();
 await booth.goto(BASE);
 
 part = 'Part 1 · Setting up a booth';
+await tid(booth, 'welcome-real').click();
 await shot(booth, 'Open the app on the booth device and choose Booth.', { highlight: tid(booth, 'role-booth'), who: 'Booth officer' });
 await tid(booth, 'role-booth').click();
 await shot(booth, 'Choose the election file. It loads at once.', { highlight: tid(booth, 'config-file') });
@@ -236,7 +242,7 @@ const countCtx = await browser.newContext({ viewport: { width: 1000, height: 760
 const lap = await countCtx.newPage();
 await lap.goto(BASE);
 part = 'Part 6 · Counting';
-await tid(lap, 'role-counting').click();
+await pickRole(lap, 'role-counting');
 await shot(lap, 'On the counting laptop, choose Counting and choose the same election file.', { highlight: tid(lap, 'config-file'), who: 'Returning officer, with agents watching' });
 await tid(lap, 'config-file').setInputFiles(fileOnDisk);
 await shot(lap, 'Once loaded, the file box folds into one line. Check the Config ID.', { highlight: tid(lap, 'loaded-config-id') });

@@ -56,6 +56,10 @@ const truth = POSTS.map((p) => p.names.map(() => 0));
 const browser = await chromium.launch({ channel: 'chromium' });
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, acceptDownloads: true };
 const tid = (page, id) => page.getByTestId(id);
+async function pickRole(page, id) {
+  await tid(page, 'welcome-real').click();
+  await tid(page, id).click();
+}
 const visible = (loc) => loc.first().waitFor({ timeout: 4000 }).then(() => true, () => false);
 async function pin(page, digits) {
   for (const d of digits) await tid(page, `pin-${d}`).click();
@@ -68,7 +72,7 @@ const makerCtx = await browser.newContext(phone);
 const maker = await makerCtx.newPage();
 await maker.goto(BASE);
 await shot(maker, 'start-screen');
-await tid(maker, 'role-create').click();
+await pickRole(maker, 'role-create');
 await shot(maker, 'create-empty', true);
 await tid(maker, 'election-name-input').fill('Student Council Election 2026');
 for (let i = 0; i < POSTS.length; i++) {
@@ -106,7 +110,7 @@ async function openLaptop(cameraFile) {
 note('2. Counting laptop loads the same file');
 {
   const { ctx, page } = await openLaptop();
-  await tid(page, 'role-counting').click();
+  await pickRole(page, 'role-counting');
   await tid(page, 'config-file').setInputFiles(electionFile); // loads at once, no second button
   check(await visible(tid(page, 'loaded-config-id')), 'counting laptop loads the file as soon as it is picked');
   check((await tid(page, 'loaded-config-id').innerText()).trim() === savedId, 'counting laptop shows the same Config ID');
@@ -124,7 +128,7 @@ async function setUpBooth(n, unit, { shots = false } = {}) {
   await page.clock.install();
   await page.goto(BASE);
   const [unlock, close] = PINS[n];
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'config-file').setInputFiles(electionFile);
   await visible(tid(page, 'config-id'));
   check((await tid(page, 'config-id').innerText()).trim() === savedId, `booth ${n} unit ${unit} shows the right Config ID`);

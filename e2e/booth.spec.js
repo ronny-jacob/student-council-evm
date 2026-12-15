@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { pickRole } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/sample-election.json', import.meta.url), 'utf8');
 const POSTS = ['pres', 'vp', 'gensec', 'treas'];
@@ -24,7 +25,7 @@ test('full booth day', async ({ page }) => {
   await page.goto('/');
 
   // role + setup
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'config-text').fill(fixture);
   await tid(page, 'load-config').click();
   await expect(page.getByText('Student Council Election 2026')).toBeVisible();
@@ -145,7 +146,7 @@ test('full booth day', async ({ page }) => {
 
 test('recovery code works where the close PIN does', async ({ page }) => {
   await page.goto('/');
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'config-text').fill(fixture);
   await tid(page, 'load-config').click();
   await tid(page, 'unlock-pin').fill('1234');
@@ -185,7 +186,7 @@ test('recovery code works where the close PIN does', async ({ page }) => {
 // Role + setup + recovery, ends on the mock screen. Returns the recovery code.
 async function setupBooth(page) {
   await page.goto('/');
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'config-text').fill(fixture);
   await tid(page, 'load-config').click();
   await tid(page, 'unlock-pin').fill('1234');
@@ -224,10 +225,10 @@ test('erase from the mock poll returns to the role screen', async ({ page }) => 
   await tid(page, 'erase-back').click();
   await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible();
   await eraseDevice(page);
-  await expect(tid(page, 'role-counting')).toBeVisible();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
   await page.reload();
-  await expect(tid(page, 'role-counting')).toBeVisible();
-  await tid(page, 'role-counting').click();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
+  await pickRole(page, 'role-counting');
   await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
 });
 
@@ -252,8 +253,8 @@ test('after the dry run a closed booth can be erased and set up fresh', async ({
   await tid(page, 'recovery-submit').click();
   await tid(page, 'erase-text').fill('ERASE');
   await tid(page, 'erase-confirm').click();
-  await expect(tid(page, 'role-booth')).toBeVisible();
-  await tid(page, 'role-booth').click();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
+  await pickRole(page, 'role-booth');
   await expect(page.getByRole('heading', { name: 'Booth setup' })).toBeVisible();
   await tid(page, 'config-text').fill(fixture);
   await tid(page, 'load-config').click();
@@ -269,9 +270,9 @@ test('after the dry run a closed booth can be erased and set up fresh', async ({
 
 test('a booth that is not set up can change role', async ({ page }) => {
   await page.goto('/');
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'change-role').click();
-  await tid(page, 'role-counting').click();
+  await pickRole(page, 'role-counting');
   await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
 });
 
@@ -378,7 +379,7 @@ test('integrity failure shows stored numbers as INVALID behind the close PIN', a
 
 test('picking the election file loads it at once', async ({ page }) => {
   await page.goto('/');
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'config-file').setInputFiles(fileURLToPath(new URL('../fixtures/sample-election.json', import.meta.url)));
   await expect(tid(page, 'config-id')).toBeVisible();
   await expect(tid(page, 'unlock-pin')).toBeVisible();

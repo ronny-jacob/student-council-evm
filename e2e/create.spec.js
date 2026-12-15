@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { pickRole } from './helpers.js';
 
 const tid = (page, id) => page.getByTestId(id);
 const PHOTO = fileURLToPath(new URL('../public/icon-512.png', import.meta.url));
@@ -8,7 +9,7 @@ const FIXTURE = fileURLToPath(new URL('../fixtures/sample-election.json', import
 
 async function openCreate(page) {
   await page.goto('/');
-  await tid(page, 'role-create').click();
+  await pickRole(page, 'role-create');
   await expect(page.getByRole('heading', { name: 'Create election' })).toBeVisible();
 }
 
@@ -73,7 +74,7 @@ test('create an election with a photo, preview it, save it, and a booth loads it
   const boothCtx = await browser.newContext();
   const booth = await boothCtx.newPage();
   await booth.goto('/');
-  await tid(booth, 'role-booth').click();
+  await pickRole(booth, 'role-booth');
   await tid(booth, 'config-file').setInputFiles(await download.path());
   await tid(booth, 'load-config').click();
   await expect(tid(booth, 'config-id')).toHaveText(savedId);
@@ -132,8 +133,8 @@ test('the draft survives a reload, and Back to start keeps it', async ({ page })
   await expect(tid(page, 'cand-name-0-0')).toHaveValue('Asha Rao');
   await expect(page.locator('img.thumb')).toHaveCount(1);
   await tid(page, 'leave-create').click();
-  await expect(tid(page, 'role-booth')).toBeVisible();
-  await tid(page, 'role-create').click();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
+  await pickRole(page, 'role-create');
   await expect(tid(page, 'election-name-input')).toHaveValue('Draft Election');
 });
 

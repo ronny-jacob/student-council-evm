@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeResult, fixtureText } from './helpers.js';
+import { makeResult, fixtureText, pickRole } from './helpers.js';
 
 const tid = (page, id) => page.getByTestId(id);
 const POSTS = ['pres', 'vp', 'gensec', 'treas'];
@@ -12,7 +12,7 @@ async function enterPin(page, pin) {
 // Booth with the fixture loaded, PINs set, recovery code acknowledged: lands on the mock poll.
 async function setupBooth(page) {
   await page.goto('/');
-  await tid(page, 'role-booth').click();
+  await pickRole(page, 'role-booth');
   await tid(page, 'config-text').fill(fixtureText);
   await tid(page, 'load-config').click();
   await tid(page, 'unlock-pin').fill('1234');
@@ -37,7 +37,7 @@ async function sealBooth(page) {
 
 async function openCounting(page) {
   await page.goto('/');
-  await tid(page, 'role-counting').click();
+  await pickRole(page, 'role-counting');
   await tid(page, 'config-text').fill(fixtureText);
   await tid(page, 'load-config').click();
   await expect(tid(page, 'loaded-config-id')).toBeVisible();

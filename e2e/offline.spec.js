@@ -10,11 +10,11 @@ test('app loads and runs offline after first visit, with no external requests', 
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // now controlled by the service worker
-  await expect(page.getByText('Booth unit')).toBeVisible();
+  await expect(page.getByTestId('welcome-real')).toBeVisible();
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText('Booth unit')).toBeVisible();
+  await expect(page.getByTestId('welcome-real')).toBeVisible();
 
   expect([...hosts]).toEqual(['localhost:4173']);
 });

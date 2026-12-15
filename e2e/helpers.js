@@ -21,3 +21,9 @@ export async function makeResult({ booth, unit = 1, sessionCode, votes = [3, 2, 
     counts,
   });
 }
+
+// A device with no stored role opens on the welcome page: go through the real-election door, then pick the role.
+export async function pickRole(page, roleId) {
+  await page.getByTestId('welcome-real').click();
+  await page.getByTestId(roleId).click();
+}
