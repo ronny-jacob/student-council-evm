@@ -21,7 +21,10 @@ const OFFICER_VIEWS = new Set(['menu', 'confirm-close', 'seal-form', 'tally', 'e
 const lockMessage = (err) =>
   `Too many wrong PINs. Try again in ${Math.max(1, Math.ceil((err.retryAt - Date.now()) / 1000))} s.`;
 
-export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
+// `demo` (optional, the demo only): { unlockPin, onChange(phase, ballotsCast) }. Unlock-PIN prompts open with the PIN
+// filled in, and onChange follows every render. phase is 'voting' while a ballot is open, else the booth's phase
+// ('setup' before set-up). Returns { unmount } which stops timers and listeners without calling onLeave.
+export async function mountBooth(root, store, { onLeave = () => {}, demo = null } = {}) {
   const service = await BoothService.open(store);
   // Says at once when the keypad has just locked, and warns before it does.
   const wrongMessage = () => {
@@ -32,6 +35,7 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
   const ui = { view: null, prompt: null, ballot: null, officerPin: null, flash: null };
   let renderToken = 0;
   let left = false;
+  let recordedTimer = null;
 
   // --- officer inactivity timeout (I3) ---
   let officerTimer = null;
@@ -54,11 +58,17 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
   for (const ev of ['pointerdown', 'keydown', 'input']) root.addEventListener(ev, onActivity, true);
   document.addEventListener('visibilitychange', onVisibility);
 
-  function leave() {
+  function unmount() {
     left = true;
     clearTimeout(officerTimer);
+    clearTimeout(recordedTimer);
+    if (ui.prompt?.countdown) clearInterval(ui.prompt.countdown);
     for (const ev of ['pointerdown', 'keydown', 'input']) root.removeEventListener(ev, onActivity, true);
     document.removeEventListener('visibilitychange', onVisibility);
+  }
+
+  function leave() {
+    unmount();
     onLeave();
   }
 
@@ -83,10 +93,10 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
   }
 
   // Shows the PIN pad. Modes: run (service call returning truthy on success), verifyOnly (service.verifyClose), gate (no check yet).
-  function askPin({ title, label, recovery, run, verifyOnly, gate, newPin, onOk, onCancel, onIntegrityScreen = false }) {
+  function askPin({ title, label, recovery, run, verifyOnly, gate, newPin, onOk, onCancel, onIntegrityScreen = false, initial, note }) {
     const back = ui.view;
     const prompt = {
-      title, label, recovery, message: null, backName: back?.name ?? null, onIntegrityScreen,
+      title, label, recovery, message: null, backName: back?.name ?? null, onIntegrityScreen, initial, note,
       onCancel: onCancel ?? (() => go(back)),
       onSubmit: async (pin) => {
         try {
@@ -116,14 +126,17 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
     return render();
   }
 
+  // In the demo the officer's unlock PIN is filled in; the visitor only taps OK.
+  const demoPin = demo ? { initial: demo.unlockPin, note: "Demo: the officer's PIN is filled in. Tap OK." } : {};
+
   const ctx = {
     service, ui, go, askPin,
     unlockFlow: () => askPin({
-      title: 'Officer', label: 'Unlock PIN', run: (pin) => service.unlock(pin),
+      ...demoPin, title: 'Officer', label: 'Unlock PIN', run: (pin) => service.unlock(pin),
       onOk: () => { ui.ballot = { step: 0, selections: {}, fromReview: false }; return go({ name: 'ballot' }); },
     }),
     cancelFlow: () => askPin({
-      title: 'Cancel this ballot', label: 'Unlock PIN', run: (pin) => service.cancelBallot(pin),
+      ...demoPin, title: 'Cancel this ballot', label: 'Unlock PIN', run: (pin) => service.cancelBallot(pin),
       onOk: () => { ui.ballot = null; return go(null); },
     }),
     async castBallot() {
@@ -132,7 +145,8 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
         await service.cast(selections);
         ui.ballot = null;
         await go({ name: 'recorded' });
-        setTimeout(() => { if (ui.view?.name === 'recorded') go(null); }, 3000);
+        clearTimeout(recordedTimer);
+        recordedTimer = setTimeout(() => { if (ui.view?.name === 'recorded') go(null); }, 3000);
       } catch {
         ui.ballot = null;
         ui.flash = 'Your vote could not be recorded. Call the officer.';
@@ -216,8 +230,10 @@ export async function mountBooth(root, store, { onLeave = () => {} } = {}) {
     if (token === renderToken && !left) {
       setChildren(root, el);
       armOfficerTimer();
+      demo?.onChange?.(service.ballotOpen ? 'voting' : service.state?.phase ?? 'setup', service.state?.ballotsCast ?? 0);
     }
   }
 
   await render();
+  return { unmount };
 }

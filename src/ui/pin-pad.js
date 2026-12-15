@@ -4,8 +4,9 @@ const MAX = 6;
 const MIN = 4;
 
 // 3x4 keypad: 1-9, backspace, 0, OK. Masked dots only; the PIN lives in this closure.
-export function pinPad({ label, onSubmit, allowRecovery = false }) {
-  let pin = '';
+// `initial` starts the pad with digits already entered (the demo fills in the officer's PIN).
+export function pinPad({ label, onSubmit, allowRecovery = false, initial = '' }) {
+  let pin = String(initial).replace(/\D/g, '').slice(0, MAX);
   const dots = h('div', { class: 'pin-dots', testid: 'pin-dots', 'aria-live': 'polite' });
   const ok = h('button', { class: 'key key-ok', type: 'button', testid: 'pin-ok', disabled: true, onclick: submit }, 'OK');
 

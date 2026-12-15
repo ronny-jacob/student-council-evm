@@ -2,7 +2,8 @@ import { h } from '../dom.js';
 import { startScanner } from '../../qr.js';
 
 // The "add a result" form. Calls ctx.submit(...) / ctx.submitScanned(text); never touches the tally itself.
-export function addForm(config, configId, ctx) {
+// With camera: false (the demo) the Scan QR button is left out.
+export function addForm(config, configId, ctx, { camera = true } = {}) {
   const num = (testid, label, extra = {}) => h('input', { type: 'text', inputmode: 'numeric', testid, 'aria-label': label, autocomplete: 'off', ...extra });
   const booth = num('add-booth', 'Booth number');
   const unit = num('add-unit', 'Unit number');
@@ -97,7 +98,7 @@ export function addForm(config, configId, ctx) {
     h('label', { for: 'expected-session' }, 'Session code from the agents\' sheet'),
     expected,
     h('div', { class: 'row' },
-      h('button', { class: 'btn big', type: 'button', testid: 'scan', onclick: startScan }, 'Scan QR'),
+      camera ? h('button', { class: 'btn big', type: 'button', testid: 'scan', onclick: startScan }, 'Scan QR') : null,
       h('button', { class: 'btn', type: 'button', testid: 'manual', onclick: showManual }, 'Type numbers instead'),
     ),
     scanBox,

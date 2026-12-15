@@ -106,8 +106,20 @@ tr.winner td { background: #fbf3d6; color: var(--navy); font-weight: 800; }
 .error-box { font-weight: 700; padding: 10px; border: 3px solid var(--danger); border-radius: 8px; color: var(--danger); }
 .error-box:empty { display: none; }
 .confirm { border-color: var(--danger); border-width: 3px; display: flex; flex-direction: column; gap: 10px; }
+/* Demo: a gold strip (with Exit) that stays at the top, then the narration card, then the real screen. */
+.demo-bar { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; align-items: stretch; padding: 8px 12px; background: var(--navy); }
+.demo-strip { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 0.95rem; white-space: nowrap; border-color: var(--gold); }
+.demo-bar .btn.small { padding: 8px 10px; }
+.demo-bar .btn { width: auto; flex: none; }
+.demo-card { width: calc(100% - 32px); max-width: 688px; margin: 12px auto 16px; display: flex; flex-direction: column; gap: 10px; border-color: var(--navy); border-left: 8px solid var(--gold); }
+.demo-text { font-family: var(--serif); font-size: 1.15rem; color: var(--navy); }
+.demo-actions { display: flex; flex-direction: column; gap: 10px; }
+.demo-actions:empty, .demo-extra:empty { display: none; }
+.agents-sheet caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
+.agents-sheet td:last-child { font-family: ui-monospace, monospace; font-weight: 800; }
+.demo-stage[inert] { opacity: 0.6; }
 @media print {
-  .no-print, .btn, input, textarea, video, .flags { display: none !important; }
+  .no-print, .btn, input, textarea, video, .flags, .demo-bar, .demo-card { display: none !important; }
   .print-only { display: block !important; }
   .print-only.signatures { display: grid !important; }
   .print-only[hidden] { display: none !important; }

@@ -32,7 +32,10 @@ const CLASH_MESSAGE = (r) => `Booth ${r.booth} unit ${r.unit} already has a resu
 const MISMATCH_MESSAGE = (r) => `Session code doesn't match what agents recorded for Booth ${r.booth} unit ${r.unit}: possible reset. `
   + `First check the code was typed from the Booth ${r.booth} unit ${r.unit} row of the agents' sheet. Resolve in front of agents.`;
 
-export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
+// `demo` (optional, the demo only): { onChange({ final, complete, booths }) } follows every refresh, and the camera
+// button is left out. Returns { unmount, submitResult(result, expectedSessionCode) }: unmount stops the scanner and
+// listeners without calling onLeave; submitResult adds a result by the same path as a scan.
+export async function mountCounting(root, store, { onLeave = () => {}, demo = null } = {}) {
   const ui = { config: null, id: null, tally: null, expected: {}, pending: null };
 
   const message = h('div', { class: 'notice no-print', role: 'status', testid: 'add-message' });
@@ -68,13 +71,19 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
   }
   window.addEventListener('beforeprint', updatePrintHeader);
 
-  function leave() {
+  let unmounted = false;
+  function unmount() {
+    unmounted = true;
     form?.stopScan();
     window.removeEventListener('beforeprint', updatePrintHeader);
     if (location.hostname === 'localhost') {
       delete window.__evmTestScan;
       delete window.__evmTestFailNextSave;
     }
+  }
+
+  function leave() {
+    unmount();
     onLeave();
   }
 
@@ -200,7 +209,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
 
   function showWork() {
     form?.stopScan();
-    form = addForm(ui.config, ui.id, { say, warn, checkCode, submit, submitManual, submitScanned });
+    form = addForm(ui.config, ui.id, { say, warn, checkCode, submit, submitManual, submitScanned }, { camera: !demo });
     loaderBox.hidden = true;
     setChildren(loadedBar,
       h('p', {}, 'Election: ', h('strong', {}, ui.config.electionName), ' · Config ID: ', h('strong', { testid: 'loaded-config-id' }, ui.id)),
@@ -248,6 +257,7 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
           : h('button', { class: 'btn', type: 'button', testid: `mark-lost-${booth}-${unit}`, onclick: () => askMarkLost(booth, unit) },
             'Mark unit lost (in front of agents)'));
     }));
+    demo?.onChange?.({ final: res.final, complete: res.complete, booths: tally.entries.map((e) => e.booth) });
   }
 
   function askDeclare() {
@@ -426,4 +436,13 @@ export async function mountCounting(root, store, { onLeave = () => {} } = {}) {
       // Saved election file unreadable: start from the load screen.
     }
   }
+
+  // The demo's one-tap handover: the same path as a scan once the agents' code is typed.
+  async function submitResult(result, expectedSessionCode) {
+    if (unmounted || !ui.config) return;
+    say('');
+    await submit(result, normalizeSessionCode(expectedSessionCode));
+  }
+
+  return { unmount, submitResult };
 }

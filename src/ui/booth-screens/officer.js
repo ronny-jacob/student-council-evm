@@ -7,7 +7,8 @@ export function promptScreen(ctx) {
   return h('main', { class: 'screen' },
     h('h1', {}, p.title),
     p.message ? h('p', { class: 'error', role: 'alert', testid: 'pin-error' }, p.message) : null,
-    pinPad({ label: p.label, onSubmit: p.onSubmit, allowRecovery: p.recovery }),
+    p.note ? h('p', { class: 'help', testid: 'pin-note' }, p.note) : null,
+    pinPad({ label: p.label, onSubmit: p.onSubmit, allowRecovery: p.recovery, initial: p.initial }),
     h('button', { class: 'btn', type: 'button', testid: 'pin-cancel', onclick: p.onCancel }, 'Cancel'),
   );
 }

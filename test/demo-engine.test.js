@@ -5,6 +5,7 @@ import { SAMPLE_ELECTION_TEXT, PREFILLED, AGENT_CODES, DEMO_PINS } from '../src/
 import { encodeResult, decodeResult, verifyResult } from '../src/result.js';
 import { openStore } from '../src/store.js';
 import { parseConfig } from '../src/config.js';
+import { BoothService } from '../src/booth-service.js';
 import { addResult, finalResults, normalizeSessionCode, expectedKey } from '../src/counting-logic.js';
 
 describe('demo engine', () => {
@@ -55,6 +56,26 @@ describe('demo engine', () => {
     expect(fin.complete).toBe(true);
     const sum = Object.values(PREFILLED).reduce((s, b) => s + b.ballotsCast, 0);
     expect(fin.ballotsTotal).toBe(3 + sum);
+    await e.leave();
+  });
+
+  it('engine actions see ballots cast by another BoothService on the same store', async () => {
+    const e = await DemoEngine.start();
+    const other = await BoothService.open(e.store);
+    expect(await other.unlock(DEMO_PINS.unlock)).toBe(true);
+    await other.cast(Object.fromEntries(e.config.posts.map((p) => [p.id, p.candidates[0].id])));
+    await e.addVoters(2);
+    const result = await e.closeBooth();
+    expect(result.ballotsCast).toBe(3);
+    await e.leave();
+  });
+
+  it('the cheat works after another BoothService closed the booth (engine re-reads the store)', async () => {
+    const e = await DemoEngine.start();
+    const other = await BoothService.open(e.store);
+    expect(await other.close(DEMO_PINS.close)).toBe(true);
+    const cheat = await e.cheat();
+    expect(cheat.ballotsCast).toBe(10);
     await e.leave();
   });
 

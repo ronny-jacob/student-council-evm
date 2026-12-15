@@ -45,11 +45,19 @@ export class DemoEngine {
     }
   }
 
-  addVoters(n) {
+  // The visitor's booth screen runs its own BoothService on the same store, so the engine's cached
+  // state may be stale: every action re-reads the booth from the store first.
+  async #reopen() {
+    this.#service = await BoothService.open(this.store);
+  }
+
+  async addVoters(n) {
+    await this.#reopen();
     return this.#castVoters(n);
   }
 
   async closeBooth() {
+    await this.#reopen();
     if (!(await this.#service.close(DEMO_PINS.close))) throw new Error('demo-close-failed');
     return buildResult(this.#service.state);
   }
@@ -85,6 +93,7 @@ export class DemoEngine {
 
   // The cheat: wipe the closed booth and start it again as booth 1 unit 1 with a new session code.
   async cheat() {
+    await this.#reopen();
     if (!(await this.#service.erase(DEMO_PINS.close))) throw new Error('demo-erase-failed');
     await this.#service.setup(this.config, { unlockPin: DEMO_PINS.unlock, closePin: DEMO_PINS.close });
     if (!(await this.#service.seal(DEMO_PINS.close, { booth: 1, unit: 1 }))) throw new Error('demo-seal-failed');
