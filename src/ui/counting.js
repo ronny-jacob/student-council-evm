@@ -63,6 +63,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     const final = ui.tally ? finalResults(ui.tally, ui.config).final : false;
     signatures.hidden = !final;
     setChildren(printHeader,
+      demo ? h('p', { class: 'tie', testid: 'print-demo-mark' }, 'DEMO – not a real vote') : null,
       final ? null : h('p', { class: 'tie' }, 'PROVISIONAL: not the official result. Do not sign.'),
       h('h1', {}, `Election results: ${ui.config.electionName}`),
       h('p', {}, `Config ID: ${ui.id}`),
@@ -91,8 +92,8 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   function renderControls() {
     const empty = !ui.tally || (ui.tally.entries.length === 0 && (ui.tally.lostUnits ?? []).length === 0);
     setChildren(controls, 
-      ui.tally ? h('button', { class: 'btn', type: 'button', testid: 'new-count', onclick: askNewCount }, 'Start a new count') : null,
-      empty ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change role') : null,
+      ui.tally && !demo ? h('button', { class: 'btn', type: 'button', testid: 'new-count', onclick: askNewCount }, 'Start a new count') : null,
+      empty && !demo ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change role') : null,
     );
   }
 
@@ -213,7 +214,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     loaderBox.hidden = true;
     setChildren(loadedBar,
       h('p', {}, 'Election: ', h('strong', {}, ui.config.electionName), ' · Config ID: ', h('strong', { testid: 'loaded-config-id' }, ui.id)),
-      h('button', { class: 'btn small', type: 'button', testid: 'change-election', onclick: () => { loaderBox.hidden = false; } }, 'Change election file'));
+      demo ? null : h('button', { class: 'btn small', type: 'button', testid: 'change-election', onclick: () => { loaderBox.hidden = false; } }, 'Change election file'));
     loadedBar.hidden = false;
     form.root.classList.add('no-print');
     setChildren(workArea, 

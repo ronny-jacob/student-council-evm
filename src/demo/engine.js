@@ -25,7 +25,7 @@ export class DemoEngine {
 
   static async start() {
     await deleteStore(DB); // wipe anything a closed tab or reload left behind
-    const store = await openStore(DB);
+    const store = await openStore(DB, { yieldOnVersionChange: true });
     const config = parseConfig(SAMPLE_ELECTION_TEXT);
     const service = await BoothService.open(store);
     await service.setup(config, { unlockPin: DEMO_PINS.unlock, closePin: DEMO_PINS.close });

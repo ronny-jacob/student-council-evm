@@ -44,6 +44,10 @@ async function wholeDemo(page) {
   await tid(page, 'demo-to-counting').click();
   await expect(tid(page, 'demo-narration')).toContainText("Every booth's result is combined in minutes, not hours.");
   await expect(tid(page, 'booth-list').locator('tbody tr')).toHaveCount(3);
+  // The demo's counting screen has no way to wipe the walkthrough: Exit demo is the way out.
+  await expect(tid(page, 'new-count')).toHaveCount(0);
+  await expect(tid(page, 'change-election')).toHaveCount(0);
+  await expect(tid(page, 'change-role')).toHaveCount(0);
   await tid(page, 'demo-handover').click();
   await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
   await expect(tid(page, 'demo-narration')).toContainText("The officer checks the agents' sheets for spare phones, then declares the result.");
@@ -170,4 +174,40 @@ test('the demo works offline', async ({ page, context }) => {
   await expect(tid(page, 'demo-banner')).toBeVisible();
   await voteOnce(page);
   await expect(tid(page, 'demo-more-voters')).toBeVisible();
+});
+
+async function inViewport(page, locator) {
+  const box = await locator.boundingBox();
+  const vp = page.viewportSize();
+  return !!box && box.y >= 0 && box.y + box.height <= vp.height;
+}
+
+test('after the handover and the cheat the narration is in view', async ({ page }) => {
+  await startDemo(page);
+  await voteOnce(page);
+  await tid(page, 'demo-close-booth').click();
+  await tid(page, 'demo-to-counting').click();
+  await tid(page, 'demo-handover').click();
+  await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
+  await expect(tid(page, 'demo-narration')).toContainText('Scroll down and tap Declare final result.');
+  await expect.poll(() => inViewport(page, tid(page, 'demo-narration').locator('p.demo-text'))).toBe(true);
+  await tid(page, 'declare-final').click();
+  await tid(page, 'confirm-declare').click();
+  await expect(tid(page, 'demo-cheat')).toBeVisible();
+  await tid(page, 'demo-cheat').click();
+  await expect(tid(page, 'flag-card')).toBeVisible();
+  await expect.poll(() => inViewport(page, tid(page, 'demo-guide'))).toBe(true);
+  await expect(tid(page, 'demo-narration')).toContainText("Reject it if the agents can't explain the new code.");
+});
+
+test('a demo printout is marked as a demo', async ({ page }) => {
+  await startDemo(page);
+  await voteOnce(page);
+  await tid(page, 'demo-close-booth').click();
+  await tid(page, 'demo-to-counting').click();
+  const mark = tid(page, 'print-demo-mark');
+  await expect(mark).toHaveText('DEMO – not a real vote');
+  await expect(mark).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(mark).toBeVisible();
 });

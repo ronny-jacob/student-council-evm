@@ -37,7 +37,7 @@ New to the app? Open the link and tap "I want to see how it works" for a 3-minut
 4. If the close PIN is lost, ask the returning officer to open the envelope in front of agents. Choose "Use recovery code".
 5. If a voter walks away, choose "Officer: cancel ballot" and enter the unlock PIN. Nothing is recorded.
 6. If the screen says **"Your vote could not be recorded"**, the vote was not counted. Call the returning officer before the voter tries again.
-7. If a device shows the setup or role screen unexpectedly, **stop**: it has been reset. Call the returning officer.
+7. If a device shows the welcome page ("I want to see how it works"), the role screen or the setup screen unexpectedly, **stop**: it has been reset. Call the returning officer.
 
 ## If the screen turns red (integrity error)
 
@@ -65,6 +65,6 @@ The red screen says "Stored counts are inconsistent. Do not continue. Call the r
 
 ## Reset after the dry run
 
-- **Booth:** on the closed (or mock poll) screen, choose "Erase this device", enter the close PIN or recovery code, and type ERASE. It returns to the role screen (tap "I'm running the real election" to reach it again). A sealed booth cannot be erased: close it first.
+- **Booth:** on the closed (or mock poll) screen, choose "Erase this device", enter the close PIN or recovery code, and type ERASE. It returns to the welcome page (tap "I'm running the real election" to reach the role screen again). A sealed booth cannot be erased: close it first.
 - **Counting laptop:** choose "Start a new count" and confirm. This keeps the election file.
-- A device not set up, or a counting laptop with nothing counted, can choose "Change role".
+- A device not set up, or a counting laptop with nothing counted, can choose "Change role", which returns to the welcome page.

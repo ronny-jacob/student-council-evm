@@ -14,7 +14,7 @@ describe('store', () => {
   });
 
   it('deleteStore does not hang when another handle is still open', async () => {
-    const s = await openStore('t2');
+    const s = await openStore('t2', { yieldOnVersionChange: true });
     await s.put('x', 1);
     await deleteStore('t2'); // s is deliberately left open
     const again = await openStore('t2');

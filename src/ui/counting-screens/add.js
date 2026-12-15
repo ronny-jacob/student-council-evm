@@ -94,7 +94,7 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
     h('ol', { class: 'steps' },
       h('li', {}, 'On the booth phone, read its booth and unit number.'),
       h('li', {}, 'Find that row on the agents\' sheet and type its session code below.'),
-      h('li', {}, 'Tap Scan QR and hold the booth phone up to the camera.')),
+      camera ? h('li', {}, 'Tap Scan QR and hold the booth phone up to the camera.') : null),
     h('label', { for: 'expected-session' }, 'Session code from the agents\' sheet'),
     expected,
     h('div', { class: 'row' },

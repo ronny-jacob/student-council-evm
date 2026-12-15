@@ -39,7 +39,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 
 ## After: reset every device
 
-- [ ] Each booth (all closed): "Erase this device", close PIN or recovery code, type ERASE. It returns to the role screen.
+- [ ] Each booth (all closed): "Erase this device", close PIN or recovery code, type ERASE. It returns to the welcome page.
 - [ ] The spare (still in mock poll, or closed): erase it the same way.
 - [ ] Counting laptop: "Start a new count" and confirm. Booths added shows "No results added yet" and the election file stays loaded.
 - [ ] Check each booth shows the welcome page; tap "I'm running the real election", choose "Booth unit" and confirm the setup screen appears. Set up fresh for polling day (new PINs, new recovery envelopes).

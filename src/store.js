@@ -21,15 +21,15 @@ export function deleteStore(dbName) {
   });
 }
 
-export async function openStore(dbName = 'evm') {
+// yieldOnVersionChange (the demo only): an open handle closes itself so it never blocks deleteStore.
+export async function openStore(dbName = 'evm', { yieldOnVersionChange = false } = {}) {
   const db = await new Promise((resolve, reject) => {
     const req = indexedDB.open(dbName, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  // An open handle must never block deleteStore (a demo wipe, a version change from another tab).
-  db.onversionchange = () => db.close();
+  if (yieldOnVersionChange) db.onversionchange = () => db.close();
   try {
     globalThis.navigator?.storage?.persist?.();
   } catch {

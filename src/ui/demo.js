@@ -16,9 +16,9 @@ const SAY = {
   voted: 'Vote again as another student with "Officer: start a vote", or add 20 demo voters. Then close the booth.',
   closed: 'At the counting table this QR code is scanned in seconds.',
   counting: "Every booth's result is combined in minutes, not hours.",
-  declare: "The officer checks the agents' sheets for spare phones, then declares the result.",
+  declare: "The officer checks the agents' sheets for spare phones, then declares the result. Scroll down and tap Declare final result.",
   cheat: 'Now replay the day, but a volunteer secretly resets Booth 1 during polling and adds 10 votes.',
-  caught: 'The officer and agents check it together. It is not counted until they decide.',
+  caught: 'The officer and agents check it together. It is not counted until they decide. Reject it if the agents can\'t explain the new code.',
   guide: 'That was the whole day. Here it is for a real election.',
   error: 'Something went wrong in the demo. Tap Try again.',
 };
@@ -44,9 +44,10 @@ export async function mountDemo(root, { onLeave }) {
   const extra = h('div', { class: 'demo-extra' });
   const actions = h('div', { class: 'demo-actions' });
   const stage = h('div', { class: 'demo-stage' });
+  const narrationCard = h('section', { class: 'card demo-card', testid: 'demo-narration', 'aria-label': 'Demo guide' }, text, extra, actions);
   setChildren(root, h('div', { class: 'demo' },
     h('div', { class: 'demo-bar' }, h('div', { class: 'banner demo-strip', role: 'status', testid: 'demo-banner' }, 'DEMO – not a real vote'), exitBtn),
-    h('section', { class: 'card demo-card', testid: 'demo-narration', 'aria-label': 'Demo guide' }, text, extra, actions),
+    narrationCard,
     stage,
   ));
 
@@ -84,6 +85,10 @@ export async function mountDemo(root, { onLeave }) {
         busy = false;
         stage.inert = false;
         renderCard();
+        if (scrollToCard) {
+          scrollToCard = false;
+          narrationCard.scrollIntoView?.({ block: 'start' });
+        }
       }
     }
   }
@@ -153,12 +158,15 @@ export async function mountDemo(root, { onLeave }) {
     setChildren(stage, h('main', { class: 'screen' },
       h('h1', {}, 'How to run the real election'),
       h('ol', { class: 'steps guide-steps' }, GUIDE_STEPS.map((s) => h('li', {}, s))),
-      h('p', {}, 'To begin, go back to the start and tap "I\'m running the real election". The full guide is docs/quick-guide.md.'),
+      h('p', {}, 'To begin, go back to the start and tap "I\'m running the real election". The returning officer has the full guide.'),
     ));
   });
 
   // The counting screen's own message (added, or flagged) sits below the add form: bring it into view.
-  const showMessage = () => stage.querySelector('[data-testid="add-message"]')?.scrollIntoView?.({ block: 'center' });
+  // After the message shows, the narration card (with the next-step button) is brought back into view once the
+  // buttons are redrawn (see act). The sticky demo bar's height is allowed for by scroll-margin on the card.
+  let scrollToCard = false;
+  const showMessage = () => { scrollToCard = true; };
 
   const button = (testid, label, onclick, cls = '') =>
     h('button', { class: `btn ${cls}`.trim(), type: 'button', testid, disabled: busy || ended, onclick }, label);
@@ -167,7 +175,7 @@ export async function mountDemo(root, { onLeave }) {
   function agentsSheet() {
     if (!engine) return null;
     return h('table', { class: 'tally agents-sheet' },
-      h('caption', {}, "Agents' sheet: session codes, already typed in"),
+      h('caption', {}, "The agents' sheet: the session codes the officer checks against"),
       h('tbody', {}, [1, 2, 3, 4].map((b) => h('tr', {}, h('td', {}, `Booth ${b} unit 1`), h('td', {}, engine.agentCodes[b])))));
   }
 
