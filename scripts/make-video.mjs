@@ -118,8 +118,9 @@ const makerCtx = await browser.newContext({ viewport: { width: 560, height: 860 
 const maker = await makerCtx.newPage();
 await maker.goto(BASE);
 part = 'Part 0 · Creating the election file';
+await shot(maker, "New here? Tap 'I want to see how it works' for a 3-minute demo.", { highlight: maker.getByTestId('welcome-demo'), secs: 6 });
 await maker.getByTestId('welcome-real').click();
-await shot(maker, 'After nominations close, the returning officer opens the app and chooses Create election file.', { highlight: maker.getByTestId('role-create'), who: 'Returning officer' });
+await shot(maker, 'For the real election, tap I\'m running the real election. After nominations close, the returning officer opens the app and chooses Create election file.', { highlight: maker.getByTestId('role-create'), who: 'Returning officer' });
 await maker.getByTestId('role-create').click();
 await maker.getByTestId('election-name-input').fill('Student Council Election 2026');
 await shot(maker, 'Type the election name. The four posts are already filled in; they can be renamed, moved or removed.', { highlight: maker.getByTestId('election-name-input') });

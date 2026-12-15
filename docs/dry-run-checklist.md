@@ -42,7 +42,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 - [ ] Each booth (all closed): "Erase this device", close PIN or recovery code, type ERASE. It returns to the role screen.
 - [ ] The spare (still in mock poll, or closed): erase it the same way.
 - [ ] Counting laptop: "Start a new count" and confirm. Booths added shows "No results added yet" and the election file stays loaded.
-- [ ] Check each booth shows the role screen; choose "Booth unit" and confirm the setup screen appears. Set up fresh for polling day (new PINs, new recovery envelopes).
+- [ ] Check each booth shows the welcome page; tap "I'm running the real election", choose "Booth unit" and confirm the setup screen appears. Set up fresh for polling day (new PINs, new recovery envelopes).
 - [ ] If any device showed the red integrity screen: after the INVALID numbers were photographed, clear the app's site data in the browser settings (steps in the officer guide) and set the device up again, online, from scratch.
 - [ ] Destroy the dry-run recovery code envelopes.
 - [ ] Note any problems and fix them before the real day.

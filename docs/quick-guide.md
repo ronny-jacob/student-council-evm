@@ -5,11 +5,23 @@
 
 ---
 
+## Try it first
+
+New to this? You do not need any setup.
+
+1. Open the app link on your phone.
+2. Tap **I want to see how it works**.
+3. Follow the short notes on the screen. In about 3 minutes you vote, close a booth, count four booths, see the result declared and watch the app catch a tampered result.
+
+Everything in the demo is practice. A banner says **DEMO – not a real vote**, and **Exit demo** takes you back to the start. It never touches a real election.
+
+---
+
 ## 1. A week before: make the ballot
 
 *Returning officer*
 
-1. Open the app and tap **Create election file**.
+1. Open the app, tap **I'm running the real election**, then tap **Create election file**.
 2. Type the election name, then add the candidates under each post. A photo is optional.
 3. Tap **Preview ballot** and check every name.
 4. Tap **Save election file**. **Write down the code it shows** (the Config ID).
@@ -25,7 +37,7 @@
 
 *Booth officer, with candidates' agents watching*
 
-1. Tap **Booth unit** and choose the election file. It loads at once. Check the code matches the one written down.
+1. Tap **I'm running the real election**, then tap **Booth unit** and choose the election file. It loads at once. Check the code matches the one written down.
 2. Set two PINs:
    - the **unlock PIN**, for letting each voter in;
    - the **close PIN**, for the officer only.
@@ -51,7 +63,7 @@ The screen shows only how many people have voted, never who is winning.
 
 *Returning officer, with agents watching*
 
-1. On the laptop, tap **Counting station** and choose the same election file.
+1. On the laptop, tap **I'm running the real election**, then tap **Counting station** and choose the same election file.
 2. For each booth phone: type the session code the agents wrote down for it, then tap **Scan QR** and hold the phone up to the camera. The laptop reads the booth and unit from the QR code. If the camera won't work, tap **Type numbers instead**.
 3. If the app flags something (an amber message), the officer and agents check together, then tap **Accept** or **Reject**.
 4. When every booth is in, the officer checks the agents' sheets for any spare phone, then taps **Yes, every device is added: declare the final result**. The result now says **Final** and shows the winners.

@@ -2,6 +2,8 @@
 
 Purpose: how to run a booth on polling day. For: booth volunteers. Read it the day before.
 
+New to the app? Open the link and tap "I want to see how it works" for a 3-minute practice run. It is safe: nothing in it is real.
+
 ## The rules that matter most
 
 - **Never leave a device unattended or unlocked.** Hand it to another officer if you step away.
@@ -20,7 +22,7 @@ Purpose: how to run a booth on polling day. For: booth volunteers. Read it the d
 
 ## Setting up a booth device
 
-1. Choose "Booth unit". Choose the election file: it loads at once. Check the Config ID.
+1. Tap "I'm running the real election", then choose "Booth unit". Choose the election file: it loads at once. Check the Config ID.
 2. Set an unlock PIN and a close PIN. Only the officer knows the close PIN.
 3. The recovery code is shown once only. Write it down, tick the box, seal it in an envelope and hand it to the returning officer.
 4. Do the mock poll in front of the agents. The screen lists the 4 steps: cast a test vote, choose "Show mock tally", then "Reset mock votes", then seal. The zero check is "All counts are zero" and the mock tally showing 0.
@@ -63,6 +65,6 @@ The red screen says "Stored counts are inconsistent. Do not continue. Call the r
 
 ## Reset after the dry run
 
-- **Booth:** on the closed (or mock poll) screen, choose "Erase this device", enter the close PIN or recovery code, and type ERASE. It returns to the role screen. A sealed booth cannot be erased: close it first.
+- **Booth:** on the closed (or mock poll) screen, choose "Erase this device", enter the close PIN or recovery code, and type ERASE. It returns to the role screen (tap "I'm running the real election" to reach it again). A sealed booth cannot be erased: close it first.
 - **Counting laptop:** choose "Start a new count" and confirm. This keeps the election file.
 - A device not set up, or a counting laptop with nothing counted, can choose "Change role".

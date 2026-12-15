@@ -2,11 +2,13 @@
 
 Purpose: the whole election, from preparation to the signed record. For: the returning officer.
 
+Want to see the whole day first? Open the app link and tap "I want to see how it works": a 3-minute hands-on demo, with nothing real in it.
+
 Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.md`. Test everything with `docs/dry-run-checklist.md`.
 
 ## Weeks before
 
-1. **Create the election file** in the app: choose "Create election file", fill in the posts and candidates, preview the ballot and save. Step by step: `docs/election-file-guide.md`.
+1. **Create the election file** in the app: tap "I'm running the real election", choose "Create election file", fill in the posts and candidates, preview the ballot and save. Step by step: `docs/election-file-guide.md`.
    - There is no "None of the above" option and none can be added. Voters must pick one candidate for every post.
    - Every booth and the counting laptop load **exactly the same file**. The screens show its "Config ID" (election file code). Write down the one shown when you save, and compare it on every device.
 2. **Host the app** on an https web address. See "Deploy" in `README.md`. Do not update the app on polling day.
@@ -25,7 +27,7 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 
 ## Polling-day morning
 
-1. Set up each booth with its volunteer: "Booth unit", load the election file, check the Config ID, set the PINs.
+1. Set up each booth with its volunteer: tap "I'm running the real election", then "Booth unit", load the election file, check the Config ID, set the PINs.
 2. **Recovery code envelopes.** Each booth shows a recovery code once. The volunteer writes it down, seals it in an envelope and gives it to you. You hold all envelopes. Open one only in front of agents, if a close PIN is lost.
 3. **Mock poll and zero check, in front of agents.** Cast a test vote, choose "Show mock tally", then "Reset mock votes". The screen says "All counts are zero" and the mock tally shows 0.
 4. **Seal each booth:** "Seal booth and start real poll", booth number, unit number 1, close PIN. Ballots cast must show 0.
@@ -52,7 +54,7 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 
 ## Counting
 
-1. On the counting laptop choose "Counting station", choose the same election file (it loads at once) and check the Config ID. The file box then folds into one line; "Change election file" opens it again.
+1. On the counting laptop tap "I'm running the real election", then choose "Counting station", choose the same election file (it loads at once) and check the Config ID. The file box then folds into one line; "Change election file" opens it again.
 2. For each booth unit, in the "Add a booth result" form:
    - read the booth and unit number on the booth phone, and find that row on the agents' sheet;
    - type the **session code the agents recorded** for that unit (from their sheet, not from the device);

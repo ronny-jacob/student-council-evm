@@ -12,7 +12,7 @@ Create it after nominations close, once the candidate list is final.
 
 ## Step 1: Fill in the form
 
-1. Open the app on any phone, tablet or laptop and choose **Create election file**.
+1. Open the app on any phone, tablet or laptop, tap **I'm running the real election**, then choose **Create election file**.
 2. Type the **Election name** and check the **Number of booths** (4).
 3. The four posts are already there: President, Vice President, General Secretary, Treasurer. Rename, add (**+ Add post**), move or remove posts if needed.
 4. Under each post, tap **+ Add candidate** and type the name exactly as it should appear on the ballot.
@@ -35,7 +35,7 @@ Your work is kept on the device as you type, so you can close the app and come b
 
 ## Step 4: Load it on each device
 
-On each booth device and the counting laptop, choose its role, then pick the file with the file button: it loads at once. (Or paste the copied text into the box and tap **Load election**.) Check that the **Config ID** matches the one you wrote down. If it does not, the device has a different file: load the right one.
+On each booth device and the counting laptop, tap **I'm running the real election**, choose its role, then pick the file with the file button: it loads at once. (Or paste the copied text into the box and tap **Load election**.) Check that the **Config ID** matches the one you wrote down. If it does not, the device has a different file: load the right one.
 
 ## Changing the file
 

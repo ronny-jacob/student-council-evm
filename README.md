@@ -2,6 +2,8 @@
 
 An offline, EVM-style voting app for a student council election. Plain JavaScript (ES modules), built with Vite into a single `index.html`. It installs from a static https host and then runs with no network.
 
+The first screen has a welcome page. **I want to see how it works** runs a 3-minute hands-on demo on the real screens (own database `evm-demo`; it never touches a real election). **I'm running the real election** goes on to the role screen.
+
 ## Develop
 
 ```
