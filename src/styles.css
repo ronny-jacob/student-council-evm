@@ -51,7 +51,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .key { min-height: 64px; font-size: 1.6rem; }
 .key-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
 /* PIN lock: keys look disabled but still take taps, so digits typed during the wait are kept. The countdown is the big message. */
-.locked .key, .locked .key-ok { background: #ddd; color: #555; border-color: #999; cursor: not-allowed; }
+/* During the PIN lock digits can still be typed (they survive the countdown); only OK is held back, so only OK looks off. */
+.locked .key-ok { background: #ddd; color: #555; border-color: #999; cursor: not-allowed; }
 .error.lock-msg { font-size: 1.5rem; text-align: center; }
 .tally { width: 100%; border-collapse: collapse; }
 .tally th, .tally td { border: 2px solid var(--line); padding: 8px; text-align: left; }

@@ -125,7 +125,7 @@ test('mock screen: Erase this device is red and apart, Seal is the main step', a
   expect(await css(tid(page, 'seal'), 'minHeight')).toBe(await css(tid(page, 'officer-unlock'), 'minHeight'));
 });
 
-test('PIN lock: keys look disabled and the countdown is large', async ({ page }) => {
+test('PIN lock: OK looks held back, digits stay usable, and the countdown is large', async ({ page }) => {
   await page.clock.install();
   await setupBooth(page);
   await tid(page, 'officer-unlock').click();
@@ -134,9 +134,11 @@ test('PIN lock: keys look disabled and the countdown is large', async ({ page })
   for (let i = 0; i < 5; i++) await enterPin(page, '1111');
   const msg = tid(page, 'pin-error');
   await expect(msg).toContainText('Too many wrong PINs');
-  expect(await css(key, 'backgroundColor')).toBe('rgb(221, 221, 221)');
-  expect(await css(key, 'cursor')).toBe('not-allowed');
-  expect(await css(tid(page, 'pin-ok'), 'backgroundColor')).toBe('rgb(221, 221, 221)');
+  expect(await css(key, 'backgroundColor')).toBe('rgb(255, 255, 255)'); // digits can still be typed during the lock
+  await key.click();
+  expect(await css(tid(page, 'pin-ok'), 'backgroundColor')).toBe('rgb(221, 221, 221)'); // OK stays held back even with a digit typed
+  expect(await css(tid(page, 'pin-ok'), 'cursor')).toBe('not-allowed');
+  await tid(page, 'pin-back').click();
   expect(parseFloat(await css(msg, 'fontSize'))).toBeGreaterThanOrEqual(1.4 * 18);
   expect(await css(msg, 'textAlign')).toBe('center');
   await page.clock.runFor(31_000);
