@@ -1,4 +1,5 @@
 import { h, setChildren, warnIcon, codePanel } from './dom.js';
+import { showSnack, clearSnack } from './snackbar.js';
 import { newDraft, draftProblems, draftToConfig, configToDraft, moveItem } from '../election-draft.js';
 import { parseConfig, configId } from '../config.js';
 import { shrinkPhoto } from '../photo.js';
@@ -323,7 +324,8 @@ export async function mountCreate(root, store, { onLeave }) {
       tooLongToPaste ? h('p', { class: 'help', testid: 'copy-hidden' }, 'This file is too long to copy and paste because of its photos. Send the file itself.') : h('button', { class: 'btn', type: 'button', testid: 'copy-text', onclick: async () => {
         try {
           await navigator.clipboard.writeText(s.raw);
-          s.note = 'File text copied. Paste it into the box on each device\'s setup screen.';
+          s.note = '';
+          ui.snack = 'File text copied. Paste it into the box on each device\'s setup screen.';
         } catch {
           s.note = 'Could not copy on this device. Use Download again instead.';
         }
@@ -336,6 +338,7 @@ export async function mountCreate(root, store, { onLeave }) {
   let left = false;
   async function leave() {
     left = true;
+    clearSnack();
     await saving;
     if (lastUrl) URL.revokeObjectURL(lastUrl);
     root.removeEventListener('click', guard, true);
@@ -347,6 +350,8 @@ export async function mountCreate(root, store, { onLeave }) {
     if (left) return;
     const screen = ui.view === 'preview' ? previewScreen() : ui.view === 'saved' ? savedScreen() : editScreen();
     setChildren(root, screen);
+    clearSnack();
+    if (ui.snack) { showSnack(ui.snack); ui.snack = null; }
     if (ui.view === 'edit') refreshStatus();
     if (ui.focus) {
       root.querySelector(`[data-testid="${ui.focus}"]`)?.focus();

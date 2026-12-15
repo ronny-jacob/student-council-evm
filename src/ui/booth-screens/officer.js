@@ -35,7 +35,7 @@ export function mockScreen(ctx) {
       askPin({ title: 'Mock tally', label: 'Close PIN', recovery: true, verifyOnly: true, onOk: () => go({ name: 'tally' }) }) }, 'Show mock tally'),
     h('button', { class: 'btn', type: 'button', testid: 'reset-mock', onclick: () =>
       askPin({ title: 'Reset mock votes', label: 'Close PIN', recovery: true, run: (pin) => service.resetMock(pin),
-        onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset mock votes'),
+        onOk: () => { ui.snack = 'All counts are zero'; go(null); } }) }, 'Reset mock votes'),
     h('button', { class: 'btn big', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal booth and start real poll'),
     h('button', { class: 'btn danger-text apart', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase this device'),
   );
@@ -132,7 +132,8 @@ export function menuScreen(ctx) {
       askPin({ title: 'Change unlock PIN', label: 'New unlock PIN (4 to 6 digits)', gate: true, newPin: true,
         onOk: async (newPin) => {
           const ok = await service.changeUnlockPin(ui.officerPin, newPin);
-          ui.flash = ok ? 'Unlock PIN changed' : 'Wrong close PIN. Nothing was changed.';
+          if (ok) ui.snack = 'Unlock PIN changed';
+          else ui.flash = 'Wrong close PIN. Nothing was changed.';
           leave();
         }, onCancel: () => go({ name: 'menu' }) }) }, 'Change unlock PIN'),
     h('button', { class: 'btn big danger-text', type: 'button', testid: 'close-poll', onclick: () => go({ name: 'confirm-close' }) }, warnIcon(), 'Close poll'),

@@ -1,8 +1,10 @@
 import { h, setChildren } from './dom.js';
+import { clearSnack } from './snackbar.js';
 
 // First screen on a device with no stored role. Resolves with 'demo' or 'real'.
 export function showWelcome(root) {
   return new Promise((resolve) => {
+    clearSnack();
     setChildren(root,
       h('main', { class: 'screen' },
         h('h1', {}, 'Student Council Election'),
@@ -18,6 +20,7 @@ export function showWelcome(root) {
 // Resolves with 'booth', 'counting', 'create' or 'welcome' (back to the welcome page).
 export function chooseRole(root) {
   return new Promise((resolve) => {
+    clearSnack();
     const pick = (role) => () => resolve(role);
     setChildren(root, 
       h('main', { class: 'screen' },

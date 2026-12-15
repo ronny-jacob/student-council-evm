@@ -254,7 +254,7 @@ async function enter(booth, unit, session) {
 await enter(1, 1, session1);
 await shot(lap, "For each booth phone, type the session code from the agents' sheet for that booth and unit.", { highlight: tid(lap, 'expected-session') });
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r1));
-await shot(lap, 'Then tap Scan QR and hold the booth phone up to the camera. The booth and unit come from the QR code; the app checks the election and session.', { highlight: tid(lap, 'add-message') });
+await shot(lap, 'Then tap Scan QR and hold the booth phone up to the camera. The booth and unit come from the QR code; the app checks the election and session.', { highlight: tid(lap, 'snack') });
 await shot(lap, 'Until every booth is in, the results say Provisional.', { highlight: tid(lap, 'results').getByRole('heading', { name: 'Provisional' }) });
 
 const mk = async (booth, sessionCode, v) => {

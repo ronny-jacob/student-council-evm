@@ -27,3 +27,12 @@ export async function pickRole(page, roleId) {
   await page.getByTestId('welcome-real').click();
   await page.getByTestId(roleId).click();
 }
+
+// Waits for the outcome of an add: a warning shows inline, a success slides up as a snack.
+export async function addOutcome(page) {
+  await page.waitForFunction(() => {
+    const m = document.querySelector('[data-testid="add-message"]');
+    const sn = document.querySelector('.snack');
+    return Boolean(m?.textContent.trim()) || Boolean(sn && !sn.hidden);
+  });
+}

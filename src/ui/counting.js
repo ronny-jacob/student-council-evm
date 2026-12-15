@@ -2,6 +2,7 @@
 // The tally (and expected session codes) are persisted after every change.
 
 import { h, setChildren, warnIcon, statusTag } from './dom.js';
+import { showSnack, clearSnack } from './snackbar.js';
 import { configLoader } from './config-loader.js';
 import { addForm } from './counting-screens/add.js';
 import { boothList, resultsView } from './counting-screens/results.js';
@@ -37,6 +38,7 @@ const MISMATCH_MESSAGE = (r) => `Session code doesn't match what agents recorded
 // listeners without calling onLeave; submitResult adds a result by the same path as a scan.
 export async function mountCounting(root, store, { onLeave = () => {}, demo = null } = {}) {
   const ui = { config: null, id: null, tally: null, expected: {}, pending: null };
+  clearSnack();
 
   const message = h('div', { class: 'notice no-print', role: 'status', testid: 'add-message' });
   const flags = h('div', { class: 'flags' });
@@ -81,6 +83,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   let unmounted = false;
   function unmount() {
     unmounted = true;
+    clearSnack();
     form?.stopScan();
     window.removeEventListener('beforeprint', updatePrintHeader);
     if (location.hostname === 'localhost') {
@@ -119,7 +122,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       h('button', { class: 'btn danger', type: 'button', testid: 'confirm-new-count', onclick: async () => {
         if (!(await save(newTally(ui.config, ui.id), {}))) return;
         ui.pending = null;
-        say('New count started. The election file is still loaded.');
+        ok('New count started. The election file is still loaded.');
         refresh();
       } }, 'Clear and start again'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-new-count', onclick: () => say('Nothing was cleared.') }, 'Cancel'));
@@ -136,7 +139,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
           h('button', { class: 'btn danger-text', type: 'button', testid: 'confirm-replace-config', onclick: async () => {
             loader.showConfig(config, id);
             await applyConfig(config, id, raw);
-            say('Election replaced. Tally cleared.');
+            ok('Election replaced. Tally cleared.');
           } }, warnIcon(), 'Clear and load'),
           h('button', { class: 'btn small', type: 'button', testid: 'cancel-replace-config', onclick: () => { loaderBox.hidden = true; say('Kept the current election and results.'); } }, 'Cancel'));
         return;
@@ -201,8 +204,14 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
 
   // say: neutral news (green). warn: something needs attention or a decision (amber).
   function say(text, ...extra) {
+    if (!text) clearSnack(); // clearing the news also drops a stale slide-up
     message.className = 'notice no-print';
     setChildren(message, text, ...extra);
+  }
+  // ok: a short success with nothing to do next slides up instead of sitting in the page.
+  function ok(text) {
+    say('');
+    showSnack(text);
   }
   function warn(text, ...extra) {
     message.className = 'alert-box no-print';
@@ -314,7 +323,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
           return;
         }
         if (!(await save(next))) return;
-        say(`Booth ${booth} unit ${unit} marked lost.`);
+        ok(`Booth ${booth} unit ${unit} marked lost.`);
         refresh();
       } }, warnIcon(), 'Mark lost'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-mark-lost', onclick: () => say('Not marked.') }, 'Cancel'));
@@ -322,7 +331,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
 
   async function resolve(e, accept) {
     if (!(await save(resolveFlag(ui.tally, e.booth, e.unit, e.sessionCode, accept)))) return;
-    say(accept ? `Booth ${e.booth} unit ${e.unit} accepted and counted.` : `Booth ${e.booth} unit ${e.unit} rejected and removed.`);
+    ok(accept ? `Booth ${e.booth} unit ${e.unit} accepted and counted.` : `Booth ${e.booth} unit ${e.unit} rejected and removed.`);
     refresh();
   }
 
@@ -356,7 +365,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     if (out.outcome === 'flagged') {
       warn(out.reason === 'unit-clash' ? CLASH_MESSAGE(result) : MISMATCH_MESSAGE(result));
     } else {
-      say(`Added booth ${result.booth} unit ${result.unit}.`);
+      ok(`Added booth ${result.booth} unit ${result.unit}.`);
     }
     form.clearManual();
     refresh();

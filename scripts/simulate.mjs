@@ -311,14 +311,28 @@ async function addResult(r, { expected = r.session, manual = false } = {}) {
   } else {
     await tid(page, 'scan').click();
   }
-  await page.waitForFunction(() => document.querySelector('[data-testid="add-message"]')?.textContent.trim().length > 0, null, { timeout: 15_000 });
-  let msg = (await tid(page, 'add-message').innerText()).trim();
+  // A warning shows inline in add-message; a plain success slides up as the snack.
+  const outcome = () => page.evaluate(() => {
+    const m = document.querySelector('[data-testid="add-message"]')?.textContent.trim();
+    const sn = document.querySelector('.snack');
+    return m || (sn && !sn.hidden ? sn.textContent.trim() : '');
+  });
+  await page.waitForFunction(() => {
+    const sn = document.querySelector('.snack');
+    return Boolean(document.querySelector('[data-testid="add-message"]')?.textContent.trim()) || Boolean(sn && !sn.hidden);
+  }, null, { timeout: 15_000 });
+  let msg = await outcome();
   if (/Add this as an extra unit\?/.test(msg)) {
     note(`booth ${r.n} unit ${r.unit}: app asks "${msg.split('?')[0]}?" (spare device); confirmed in front of agents`);
     await shot(page, 'counting-extra-unit', true);
     await tid(page, 'confirm-extra').click();
     await page.waitForFunction(() => !/extra unit\?/.test(document.querySelector('[data-testid="add-message"]')?.textContent ?? ''), null, { timeout: 15_000 });
-    msg = (await tid(page, 'add-message').innerText()).trim();
+    await page.waitForFunction(() => {
+      const sn = document.querySelector('.snack');
+      const m = document.querySelector('[data-testid="add-message"]')?.textContent.trim() ?? '';
+      return (sn && !sn.hidden) || (m && !/extra unit\?/.test(m));
+    }, null, { timeout: 15_000 });
+    msg = await outcome();
   }
   return { ctx, page, msg };
 }

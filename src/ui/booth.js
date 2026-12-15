@@ -2,6 +2,7 @@
 // Ballot selections live only in `ui.ballot` and are dropped after cast or cancel.
 
 import { setChildren } from './dom.js';
+import { showSnack, clearSnack } from './snackbar.js';
 import { BoothService, PinLockedError } from '../booth-service.js';
 import { BallotError } from '../booth-logic.js';
 import { buildResult } from '../result.js';
@@ -32,7 +33,8 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
     const left = service.triesLeft;
     return left <= 2 ? `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left before a 30-second wait.` : WRONG;
   };
-  const ui = { view: null, prompt: null, ballot: null, officerPin: null, flash: null };
+  const ui = { view: null, prompt: null, ballot: null, officerPin: null, flash: null, snack: null };
+  clearSnack();
   let renderToken = 0;
   let left = false;
   let recordedTimer = null;
@@ -60,6 +62,7 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
 
   function unmount() {
     left = true;
+    clearSnack();
     clearTimeout(officerTimer);
     clearTimeout(recordedTimer);
     if (ui.prompt?.countdown) clearInterval(ui.prompt.countdown);
@@ -233,6 +236,8 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
     else el = await viewScreen();
     if (token === renderToken && !left) {
       setChildren(root, el);
+      clearSnack(); // a message belongs to the screen it was shown on
+      if (ui.snack) { showSnack(ui.snack); ui.snack = null; }
       armOfficerTimer();
       demo?.onChange?.(service.ballotOpen ? 'voting' : service.state?.phase ?? 'setup', service.state?.ballotsCast ?? 0);
     }

@@ -176,7 +176,7 @@ test('saved screen offers copy and back to editing', async ({ page, context }) =
   await tid(page, 'save').click();
   await downloadP;
   await tid(page, 'copy-text').click();
-  await expect(tid(page, 'saved-note')).toContainText('File text copied.');
+  await expect(tid(page, 'snack')).toContainText('File text copied.');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(JSON.parse(copied).electionName).toBe('Council Vote 2026');
   await tid(page, 'back-to-edit').click();

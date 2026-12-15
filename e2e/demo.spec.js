@@ -49,7 +49,7 @@ async function wholeDemo(page) {
   await expect(tid(page, 'change-election')).toHaveCount(0);
   await expect(tid(page, 'change-role')).toHaveCount(0);
   await tid(page, 'demo-handover').click();
-  await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
+  await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
   await expect(tid(page, 'demo-narration')).toContainText("The officer checks the agents' sheets for spare phones, then declares the result.");
   await tid(page, 'declare-final').click();
   await tid(page, 'confirm-declare').click();
@@ -157,7 +157,7 @@ test('double-tapping demo buttons acts once', async ({ page }) => {
   await tid(page, 'demo-to-counting').dblclick();
   await expect(tid(page, 'demo-handover')).toBeVisible();
   await tid(page, 'demo-handover').dblclick();
-  await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
+  await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
   const rows = tid(page, 'booth-list').locator('tbody tr');
   await expect(rows).toHaveCount(4);
   await expect(rows.filter({ has: page.locator('td:first-child', { hasText: /^1$/ }) })).toHaveCount(1);
@@ -188,7 +188,7 @@ test('after the handover and the cheat the narration is in view', async ({ page 
   await tid(page, 'demo-close-booth').click();
   await tid(page, 'demo-to-counting').click();
   await tid(page, 'demo-handover').click();
-  await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
+  await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
   await expect(tid(page, 'demo-narration')).toContainText('Scroll down and tap Declare final result.');
   await expect.poll(() => inViewport(page, tid(page, 'demo-narration').locator('p.demo-text'))).toBe(true);
   await tid(page, 'declare-final').click();

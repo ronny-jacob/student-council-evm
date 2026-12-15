@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeResult, fixtureText, pickRole } from './helpers.js';
+import { makeResult, fixtureText, pickRole, addOutcome } from './helpers.js';
 
 const tid = (page, id) => page.getByTestId(id);
 const css = (loc, prop) => loc.evaluate((el, p) => getComputedStyle(el)[p], prop);
@@ -41,7 +41,7 @@ async function addManual(page, result, { expected = result.sessionCode, session 
   await tid(page, 'manual-session').fill(session);
   await tid(page, 'manual-checksum').fill(result.checksum.toLowerCase());
   await tid(page, 'manual-submit').click();
-  await expect(tid(page, 'add-message')).not.toBeEmpty();
+  await addOutcome(page); // wait for this submission's outcome
 }
 
 test('flag card: Accept and Reject have equal visual weight', async ({ page }) => {

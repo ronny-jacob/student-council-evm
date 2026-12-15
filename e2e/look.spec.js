@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeResult, fixtureText, pickRole } from './helpers.js';
+import { makeResult, fixtureText, pickRole, addOutcome } from './helpers.js';
 
 const tid = (page, id) => page.getByTestId(id);
 const POSTS = ['pres', 'vp', 'gensec', 'treas'];
@@ -56,7 +56,7 @@ async function addManual(page, result) {
   await tid(page, 'manual-session').fill(result.sessionCode);
   await tid(page, 'manual-checksum').fill(result.checksum.toLowerCase());
   await tid(page, 'manual-submit').click();
-  await expect(tid(page, 'add-message')).not.toBeEmpty();
+  await addOutcome(page); // wait for this submission's outcome
 }
 
 const css = (page, selector, prop) => page.locator(selector).first().evaluate((el, p) => getComputedStyle(el)[p], prop);
@@ -439,4 +439,56 @@ test('a pressed outlined danger button turns light red, not navy-tint', async ({
   expect(bg).not.toBe('rgb(231, 236, 243)');
   await page.mouse.move(0, 0);
   await page.mouse.up();
+});
+
+test('a copy confirmation slides up and goes', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.clock.install();
+  await page.goto('/');
+  await pickRole(page, 'role-create');
+  await tid(page, 'election-name-input').fill('Council Vote 2026');
+  const names = [['Asha Rao', 'Vikram Shah'], ['Meera Iyer', 'Kabir Das'], ['Rohan Gupta', 'Sara Khan'], ['Dev Patel', 'Nina Joseph']];
+  for (let i = 0; i < 4; i++) {
+    for (const n of names[i]) {
+      await tid(page, `add-candidate-${i}`).click();
+      await page.locator(`[data-testid^="cand-name-${i}-"]`).last().pressSequentially(n);
+    }
+  }
+  const downloadP = page.waitForEvent('download');
+  await tid(page, 'save').click();
+  await downloadP;
+  await tid(page, 'copy-text').click();
+  await expect(page.locator('.snack')).toBeVisible();
+  await expect(page.locator('.snack')).toContainText('File text copied.');
+  await expect(page.locator('.snack')).toHaveAttribute('role', 'status');
+  await page.clock.runFor(5_100);
+  await expect(page.locator('.snack')).toBeHidden();
+});
+
+test('a slide-up message never follows onto the ballot', async ({ page }) => {
+  await page.goto('/');
+  await pickRole(page, 'role-counting');
+  await tid(page, 'config-text').fill(fixtureText);
+  await tid(page, 'load-config').click();
+  await tid(page, 'expected-session').fill('K7P-42Q');
+  await tid(page, 'manual').click();
+  const r = await makeResult({ booth: 1, sessionCode: 'K7P-42Q' });
+  await tid(page, 'add-booth').fill('1');
+  await tid(page, 'add-unit').fill('1');
+  for (const [post, cs] of Object.entries(r.counts)) {
+    for (const [cand, n] of Object.entries(cs)) await tid(page, `count-${post}-${cand}`).fill(String(n));
+  }
+  await tid(page, 'manual-ballots').fill(String(r.ballotsCast));
+  await tid(page, 'manual-session').fill(r.sessionCode);
+  await tid(page, 'manual-checksum').fill(r.checksum.toLowerCase());
+  await tid(page, 'manual-submit').click();
+  await expect(page.locator('.snack')).toBeVisible();
+  await expect(page.locator('.snack')).toContainText('Added booth 1 unit 1');
+  // the snack never takes a tap meant for the button under it
+  expect(await page.locator('.snack').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  await tid(page, 'new-count').click();
+  await tid(page, 'confirm-new-count').click();
+  await tid(page, 'change-role').click();
+  await expect(tid(page, 'welcome-real')).toBeVisible();
+  await expect(page.locator('.snack')).toBeHidden();
 });

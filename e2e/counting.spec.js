@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeResult, fixtureText, pickRole } from './helpers.js';
+import { makeResult, fixtureText, pickRole, addOutcome } from './helpers.js';
 import { encodeResult } from '../src/result.js';
 
 const tid = (page, id) => page.getByTestId(id);
@@ -39,7 +39,7 @@ async function addManual(page, result, { expected = result.sessionCode, tamper =
   await tid(page, 'manual-session').fill(session);
   await tid(page, 'manual-checksum').fill(result.checksum.toLowerCase());
   await tid(page, 'manual-submit').click();
-  await expect(tid(page, 'add-message')).not.toBeEmpty(); // wait for this submission's outcome
+  await addOutcome(page); // wait for this submission's outcome
 }
 
 test('manual entry of 4 booths gives final results', async ({ page }) => {
@@ -47,7 +47,7 @@ test('manual entry of 4 booths gives final results', async ({ page }) => {
   await expect(tid(page, 'results')).toContainText('No booths counted yet');
   for (let booth = 1; booth <= 4; booth++) {
     await addManual(page, await makeResult({ booth, sessionCode: `K7P-42${'QRST'[booth - 1]}` }));
-    await expect(tid(page, 'add-message')).toContainText('Added');
+    await expect(tid(page, 'snack')).toContainText('Added');
     if (booth < 4) {
       await expect(tid(page, 'results')).toContainText('Provisional');
       await expect(tid(page, 'results')).not.toContainText('Winner');
@@ -176,7 +176,7 @@ async function typeCode(page, expected) {
 }
 const scan = async (page, result) => {
   await page.evaluate((t) => window.__evmTestScan(t), encodeResult(result));
-  await expect(tid(page, 'add-message')).not.toBeEmpty();
+  await addOutcome(page); // wait for this submission's outcome
 };
 
 test('scan with a blank expected session is refused', async ({ page }) => {
@@ -194,7 +194,7 @@ test('a scan takes booth and unit from the QR code and clears the form after', a
   await openCounting(page);
   await typeCode(page, 'K7P-42Q');
   await scan(page, await makeResult({ booth: 3, sessionCode: 'K7P-42Q' }));
-  await expect(tid(page, 'add-message')).toContainText('Added booth 3 unit 1');
+  await expect(tid(page, 'snack')).toContainText('Added booth 3 unit 1');
   await expect(tid(page, 'booth-list').getByRole('row')).toHaveCount(2);
   await expect(tid(page, 'expected-session')).toHaveValue('');
 });
@@ -223,7 +223,7 @@ const rows = (page) => tid(page, 'booth-list').getByRole('row');
 test('manual session code typed in lower case without a dash is accepted', async ({ page }) => {
   await openCounting(page);
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }), { session: 'k7p42q', expected: 'k7p 42q' });
-  await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
+  await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
   await expect(tid(page, 'booth-list')).toContainText('K7P-42Q');
 });
 
@@ -298,7 +298,7 @@ test('start a new count clears results but keeps the election; change role only 
   await expect(page.locator('.loaded-bar')).toContainText('Student Council Election 2026');
   // the same booth and unit can be added again
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
-  await expect(tid(page, 'add-message')).toContainText('Added booth 1 unit 1');
+  await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
   await page.reload();
   await expect(rows(page)).toHaveCount(2);
   await tid(page, 'new-count').click();
