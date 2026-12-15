@@ -50,6 +50,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 360px; }
 .key { min-height: 64px; font-size: 1.6rem; }
 .key-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+/* PIN lock: keys look disabled but still take taps, so digits typed during the wait are kept. The countdown is the big message. */
+.locked .key, .locked .key-ok { background: #ddd; color: #555; border-color: #999; cursor: not-allowed; }
+.error.lock-msg { font-size: 1.5rem; text-align: center; }
 .tally { width: 100%; border-collapse: collapse; }
 .tally th, .tally td { border: 2px solid var(--line); padding: 8px; text-align: left; }
 .tally .num { text-align: right; font-weight: 800; }
@@ -58,7 +61,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* the fatal screen is solid red: its heading is not a navy bar */
 .fatal > h1 { order: 0; background: none; border: 0; margin: 0.3em 0; padding: 0; color: #fff; }
 .fatal { min-height: 100vh; background: var(--danger); color: #fff; justify-content: center; max-width: none; text-align: center; }
-.recorded { text-align: center; padding-top: 25vh; color: var(--ok); }
+.recorded { text-align: center; color: var(--ok); min-height: 100vh; gap: 28px; }
+.recorded > h1 { font-size: 2.4rem; line-height: 1.2; }
+.recorded .tick { display: block; width: 160px; height: 160px; margin: 24px auto 0; }
+.recorded .thanks { font-size: 1.6rem; font-weight: 700; }
 [hidden] { display: none !important; }
 .pin-box, .recovery-box { display: flex; flex-direction: column; gap: 12px; align-items: center; width: 100%; }
 .recovery-box input { text-transform: uppercase; letter-spacing: 0.15em; text-align: center; font-size: 1.5rem; max-width: 360px; }
@@ -101,6 +107,12 @@ tr.winner td { background: #fbf3d6; color: var(--navy); font-weight: 800; }
 .tool { font: inherit; font-size: 0.95rem; font-weight: 600; min-height: 48px; min-width: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--fg); cursor: pointer; }
 .tool:disabled { opacity: 0.35; cursor: not-allowed; }
 .danger-text { color: var(--danger); border-color: var(--danger); }
+.btn.apart { margin-top: 40px; }
+.flag-actions { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 640px) { .flag-actions { flex-direction: row; } }
+.flag-actions .btn { flex: 1; }
+.bottom-controls { margin-top: 24px; }
+.bottom-controls .btn { flex: 0 1 auto; width: auto; min-width: 200px; }
 .problems ul { margin: 6px 0 0; padding-left: 1.2em; }
 .ok-text { color: var(--ok); }
 .error-box { font-weight: 700; padding: 10px; border: 3px solid var(--danger); border-radius: 8px; color: var(--danger); }

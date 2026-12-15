@@ -289,6 +289,7 @@ await closeBooth(spare);
 note('6. Counting: scan each QR with the laptop camera; booth 3 typed by hand');
 async function addResult(r, { expected = r.session, manual = false } = {}) {
   const { ctx, page } = await openLaptop(manual ? null : r.y4m);
+  if (await tid(page, 'add-another').isVisible()) await tid(page, 'add-another').click();
   await tid(page, 'expected-session').fill(expected);
   if (manual) {
     await tid(page, 'manual').click();

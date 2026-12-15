@@ -44,6 +44,7 @@ async function openCounting(page) {
 }
 
 async function addManual(page, result) {
+  if (await tid(page, 'add-another').isVisible()) await tid(page, 'add-another').click();
   await tid(page, 'expected-session').fill(result.sessionCode);
   await tid(page, 'manual').click();
   await tid(page, 'add-booth').fill(String(result.booth));

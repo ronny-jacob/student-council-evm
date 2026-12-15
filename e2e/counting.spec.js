@@ -12,6 +12,12 @@ async function openCounting(page) {
   await expect(tid(page, 'loaded-config-id')).toBeVisible();
 }
 
+// Once the result is declared the add form is folded away: open it when it is folded.
+async function revealAdd(page) {
+  const toggle = tid(page, 'add-another');
+  if (await toggle.isVisible()) await toggle.click();
+}
+
 // The officer confirms from the agents' sheets that no spare device is still to come.
 async function declare(page) {
   await tid(page, 'declare-final').click();
@@ -19,6 +25,7 @@ async function declare(page) {
 }
 
 async function addManual(page, result, { expected = result.sessionCode, tamper = false, session = result.sessionCode } = {}) {
+  await revealAdd(page);
   await tid(page, 'expected-session').fill(expected);
   await tid(page, 'manual').click();
   await tid(page, 'add-booth').fill(String(result.booth));
@@ -164,6 +171,7 @@ test('reloading the same election keeps the tally without asking', async ({ page
 });
 
 async function typeCode(page, expected) {
+  await revealAdd(page);
   await tid(page, 'expected-session').fill(expected);
 }
 const scan = async (page, result) => {
@@ -339,6 +347,7 @@ test('a spare waiting for "Add as extra unit" blocks and undoes the declaration'
   await openCounting(page);
   for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: 'K7P-42Q' }));
   // the spare is scanned before declaring: no declaring until it is decided
+  await revealAdd(page);
   await tid(page, 'expected-session').fill('M3N-55R');
   await scan(page, await makeResult({ booth: 2, unit: 2, sessionCode: 'M3N-55R' }));
   await expect(tid(page, 'confirm-extra')).toBeVisible();
@@ -348,6 +357,7 @@ test('a spare waiting for "Add as extra unit" blocks and undoes the declaration'
   await declare(page);
   await expect(tid(page, 'results').getByRole('heading', { name: 'Final' })).toBeVisible();
   // the spare turns up after declaring: back to provisional, even if the officer cancels
+  await revealAdd(page);
   await tid(page, 'expected-session').fill('M3N-55R');
   await scan(page, await makeResult({ booth: 2, unit: 2, sessionCode: 'M3N-55R' }));
   await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();

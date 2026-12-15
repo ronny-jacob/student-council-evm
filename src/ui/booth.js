@@ -88,7 +88,11 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
       if (!until) { clearInterval(prompt.countdown); prompt.countdown = null; }
       // Only the message changes: re-rendering would wipe digits being typed and reset the officer timer.
       const el = root.querySelector('[data-testid="pin-error"]');
-      if (el) el.textContent = prompt.message;
+      if (el) {
+        el.textContent = prompt.message;
+        el.classList.toggle('lock-msg', Boolean(until));
+      }
+      root.querySelector('.pin-pad')?.classList.toggle('locked', Boolean(until));
     }, 1000);
   }
 

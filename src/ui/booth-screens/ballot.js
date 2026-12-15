@@ -62,9 +62,29 @@ export function reviewScreen(ctx) {
   );
 }
 
+// A big green tick in a circle: readable from a few steps away. Decorative, the heading says it in words.
+function tick() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'tick');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const circle = document.createElementNS(ns, 'circle');
+  circle.setAttribute('cx', '50'); circle.setAttribute('cy', '50'); circle.setAttribute('r', '48');
+  circle.setAttribute('fill', '#0a5c2e');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M27 52 L43 68 L74 34');
+  path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#fff'); path.setAttribute('stroke-width', '10');
+  path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
+  svg.append(circle, path);
+  return svg;
+}
+
 export function recordedScreen() {
   return h('main', { class: 'screen recorded', testid: 'recorded' },
     h('h1', {}, 'Your vote has been recorded'),
-    h('p', {}, 'Thank you. You may leave the booth.'),
+    tick(),
+    h('p', { class: 'thanks' }, 'Thank you. You may leave the booth.'),
   );
 }

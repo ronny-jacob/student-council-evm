@@ -4,11 +4,12 @@ import { tallyTable } from './tally.js';
 
 export function promptScreen(ctx) {
   const p = ctx.ui.prompt;
+  const locked = Boolean(ctx.service.lockedUntil);
   return h('main', { class: 'screen' },
     h('h1', {}, p.title),
-    p.message ? h('p', { class: 'error', role: 'alert', testid: 'pin-error' }, p.message) : null,
+    p.message ? h('p', { class: locked ? 'error lock-msg' : 'error', role: 'alert', testid: 'pin-error' }, p.message) : null,
     p.note ? h('p', { class: 'help', testid: 'pin-note' }, p.note) : null,
-    pinPad({ label: p.label, onSubmit: p.onSubmit, allowRecovery: p.recovery, initial: p.initial }),
+    pinPad({ label: p.label, onSubmit: p.onSubmit, allowRecovery: p.recovery, initial: p.initial, locked }),
     h('button', { class: 'btn', type: 'button', testid: 'pin-cancel', onclick: p.onCancel }, 'Cancel'),
   );
 }
@@ -34,8 +35,8 @@ export function mockScreen(ctx) {
     h('button', { class: 'btn', type: 'button', testid: 'reset-mock', onclick: () =>
       askPin({ title: 'Reset mock votes', label: 'Close PIN', recovery: true, run: (pin) => service.resetMock(pin),
         onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset mock votes'),
-    h('button', { class: 'btn', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal booth and start real poll'),
-    h('button', { class: 'btn small', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, 'Erase this device'),
+    h('button', { class: 'btn big', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal booth and start real poll'),
+    h('button', { class: 'btn danger-text apart', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, 'Erase this device'),
   );
 }
 

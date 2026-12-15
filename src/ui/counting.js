@@ -43,7 +43,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   const missingBox = h('div', { class: 'missing-units' });
   const listBox = h('div');
   const resultsBox = h('div');
-  const controls = h('div', { class: 'row no-print' });
+  const controls = h('div', { class: 'row no-print bottom-controls' });
   const printHeader = h('div', { class: 'print-only', testid: 'print-header' });
   const signatures = h('section', { class: 'print-only signatures', testid: 'signatures' },
     h('p', { class: 'signature' }, 'Returning officer: name and signature'),
@@ -54,6 +54,10 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   );
   const workArea = h('div', { class: 'work', hidden: true });
   const loadedBar = h('div', { class: 'card loaded-bar no-print', hidden: true });
+  const finalNotice = h('p', { class: 'notice no-print', hidden: true }, 'Final result declared. Print it and have it signed.');
+  const addToggle = h('button', { class: 'btn no-print', type: 'button', testid: 'add-another', hidden: true, onclick: () => { addOpen = true; layout(); } }, 'Add another booth result');
+  let addOpen = false; // once declared, the add form stays folded away until the officer asks for it
+  let isFinal = false;
   let loaderBox; // set once the loader exists, below
   let form = null;
 
@@ -92,7 +96,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   function renderControls() {
     const empty = !ui.tally || (ui.tally.entries.length === 0 && (ui.tally.lostUnits ?? []).length === 0);
     setChildren(controls, 
-      ui.tally && !demo ? h('button', { class: 'btn', type: 'button', testid: 'new-count', onclick: askNewCount }, 'Start a new count') : null,
+      ui.tally && !demo ? h('button', { class: 'btn danger-text', type: 'button', testid: 'new-count', onclick: askNewCount }, 'Start a new count') : null,
       empty && !demo ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change role') : null,
     );
   }
@@ -217,15 +221,23 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       demo ? null : h('button', { class: 'btn small', type: 'button', testid: 'change-election', onclick: () => { loaderBox.hidden = false; } }, 'Change election file'));
     loadedBar.hidden = false;
     form.root.classList.add('no-print');
-    setChildren(workArea, 
-      printHeader,
-      form.root, message, flags, missingBox,
-      h('h2', {}, 'Booths added'), listBox,
-      resultsBox,
-      signatures,
-    );
     workArea.hidden = false;
     refresh();
+  }
+
+  // Normally the add form leads. Once the result is declared, the final result leads and the form folds behind a button.
+  function layout() {
+    if (!form) return;
+    const folded = isFinal && !addOpen;
+    form.root.hidden = folded;
+    addToggle.hidden = !(isFinal && !addOpen);
+    finalNotice.hidden = !isFinal;
+    const booths = [h('h2', {}, 'Booths added'), listBox];
+    if (isFinal) {
+      setChildren(workArea, printHeader, finalNotice, message, resultsBox, addToggle, form.root, flags, missingBox, ...booths, signatures);
+    } else {
+      setChildren(workArea, printHeader, form.root, message, flags, missingBox, ...booths, resultsBox, signatures);
+    }
   }
 
   function refresh() {
@@ -233,6 +245,11 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     const found = finalResults(tally, config);
     // While a result waits for "Add as extra unit", nothing can be declared, shown as final or printed.
     const res = ui.pending ? { ...found, complete: false, final: false } : found;
+    if (res.final !== isFinal) {
+      isFinal = res.final;
+      addOpen = false;
+    }
+    layout();
     updatePrintHeader();
     renderControls();
     setChildren(listBox, boothList(tally));
@@ -246,8 +263,9 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       h('p', {}, 'Session code typed from the agents\' sheet: ',
         h('strong', { testid: 'flag-expected' }, ui.expected[expectedKey(e.booth, e.unit, e.sessionCode)] ?? 'not recorded')),
       h('p', {}, 'Session code in the result: ', h('strong', { testid: 'flag-received' }, e.sessionCode)),
-      h('button', { class: 'btn primary', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
-      h('button', { class: 'btn danger', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, 'Reject'),
+      h('div', { class: 'flag-actions' },
+        h('button', { class: 'btn', type: 'button', testid: 'accept-flag', onclick: () => resolve(e, true) }, 'Accept'),
+        h('button', { class: 'btn', type: 'button', testid: 'reject-flag', onclick: () => resolve(e, false) }, 'Reject')),
     )));
     setChildren(missingBox, ...res.missingUnits.map(({ booth, unit }) => {
       const flagged = tally.entries.some((e) => e.booth === booth && e.unit === unit);
@@ -276,7 +294,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
           return;
         }
         if (!(await save(next))) return;
-        say('Final result declared. Print it and have it signed.');
+        say(''); // the persistent notice above the result says it
         refresh();
       } }, 'Declare final result'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-declare', onclick: () => say('Not declared. The result stays provisional.') }, 'Cancel'));
@@ -408,8 +426,8 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       h('h1', { class: 'no-print' }, 'Counting station'),
       loadedBar,
       loaderBox,
-      controls,
       workArea,
+      controls,
     ),
   );
   renderControls();
