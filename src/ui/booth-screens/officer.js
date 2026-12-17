@@ -38,6 +38,7 @@ export function mockScreen(ctx) {
         onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset Mock Votes'),
     h('button', { class: 'btn big', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal Booth and Start Real Poll'),
     h('button', { class: 'btn danger-text apart', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase This Device'),
+    versionLine(),
   );
 }
 

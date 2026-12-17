@@ -606,3 +606,9 @@ for (const width of [320, 360, 390]) {
     await expect(tid(page, 'review-gensec')).toContainText('General Secretary Candidate A');
   });
 }
+
+test('the mock poll screen shows the version', async ({ page }) => {
+  const { VERSION } = await import('../src/version.js');
+  await setupBooth(page);
+  await expect(tid(page, 'app-version')).toHaveText(`Version ${VERSION}`);
+});
