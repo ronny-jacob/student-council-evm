@@ -110,6 +110,7 @@ export async function mountDemo(root, { onLeave }) {
     onLeave: () => finish(onLeave),
     demo: {
       unlockPin: DEMO_PINS.unlock,
+      closePin: DEMO_PINS.close,
       onChange: (phase, ballots) => { state.phase = phase; state.ballots = ballots; renderCard(); },
     },
   }));

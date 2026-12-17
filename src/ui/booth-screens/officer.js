@@ -106,7 +106,7 @@ export function sealFormScreen(ctx) {
 }
 
 export function idleScreen(ctx) {
-  const { service, ui, go } = ctx;
+  const { service, ui } = ctx;
   const s = service.state;
   const flash = ui.flash;
   ui.flash = null;
@@ -118,8 +118,7 @@ export function idleScreen(ctx) {
     flash ? h('p', { class: 'notice', role: 'status', testid: 'flash' }, flash) : null,
     h('p', { class: 'wait' }, 'Please wait for the officer.'),
     h('button', { class: 'btn big', type: 'button', testid: 'officer-unlock', onclick: ctx.unlockFlow }, 'Officer: Start a Vote'),
-    h('button', { class: 'btn small', type: 'button', testid: 'officer-menu', onclick: () =>
-      ctx.askPin({ title: 'Officer Menu', label: 'Close PIN', recovery: true, verifyOnly: true, gate: true, onOk: (pin) => { ui.officerPin = pin; go({ name: 'menu' }); } }) }, 'Officer Menu'),
+    h('button', { class: 'btn small', type: 'button', testid: 'officer-menu', onclick: ctx.menuFlow }, 'Officer Menu'),
   );
 }
 
@@ -128,7 +127,8 @@ export function menuScreen(ctx) {
   const leave = () => { ui.officerPin = null; go(null); };
   return h('main', { class: 'screen' },
     h('h1', {}, 'Officer Menu'),
-    h('button', { class: 'btn big', type: 'button', testid: 'change-pin', onclick: () =>
+    // The demo fills in the unlock PIN, so changing it there would leave the visitor stuck.
+    ctx.demo ? null : h('button', { class: 'btn big', type: 'button', testid: 'change-pin', onclick: () =>
       askPin({ title: 'Change Unlock PIN', label: 'New Unlock PIN (4 to 6 Digits)', gate: true, newPin: true,
         onOk: async (newPin) => {
           const ok = await service.changeUnlockPin(ui.officerPin, newPin);

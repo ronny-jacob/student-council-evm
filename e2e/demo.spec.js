@@ -211,3 +211,18 @@ test('a demo printout is marked as a demo', async ({ page }) => {
   await page.emulateMedia({ media: 'print' });
   await expect(mark).toBeVisible();
 });
+
+test('the demo Officer Menu has its close PIN filled in and can close the poll', async ({ page }) => {
+  await startDemo(page);
+  await tid(page, 'officer-menu').click();
+  await expect(tid(page, 'pin-dots')).toHaveText('●●●●');
+  await expect(page.getByText("Demo: the officer's close PIN is filled in. Tap OK.")).toBeVisible();
+  await tid(page, 'pin-ok').click();
+  await expect(page.getByRole('heading', { name: 'Officer Menu' })).toBeVisible();
+  // Changing the unlock PIN would break the demo's filled-in PIN, so the demo leaves it out.
+  await expect(tid(page, 'change-pin')).toHaveCount(0);
+  await tid(page, 'close-poll').click();
+  await tid(page, 'confirm-close').click();
+  await expect(tid(page, 'result-qr')).toBeVisible();
+  await expect(tid(page, 'demo-narration')).toContainText('At the counting table this QR code is scanned in seconds.');
+});

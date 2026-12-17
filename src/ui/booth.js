@@ -23,8 +23,8 @@ const OFFICER_VIEWS = new Set(['menu', 'confirm-close', 'seal-form', 'tally', 'e
 const lockMessage = (err) =>
   `Too many wrong PINs. Try again in ${Math.max(1, Math.ceil((err.retryAt - Date.now()) / 1000))} s.`;
 
-// `demo` (optional, the demo only): { unlockPin, onChange(phase, ballotsCast) }. Unlock-PIN prompts open with the PIN
-// filled in, and onChange follows every render. phase is 'voting' while a ballot is open, else the booth's phase
+// `demo` (optional, the demo only): { unlockPin, closePin, onChange(phase, ballotsCast) }. Unlock-PIN prompts and the
+// Officer Menu's close-PIN prompt open with the PIN filled in, the menu leaves out Change Unlock PIN, and onChange follows every render. phase is 'voting' while a ballot is open, else the booth's phase
 // ('setup' before set-up). Returns { unmount } which stops timers and listeners without calling onLeave.
 export async function mountBooth(root, store, { onLeave = () => {}, demo = null } = {}) {
   const service = await BoothService.open(store);
@@ -136,9 +136,15 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
 
   // In the demo the officer's unlock PIN is filled in; the visitor only taps OK.
   const demoPin = demo ? { initial: demo.unlockPin, note: "Demo: the officer's PIN is filled in. Tap OK." } : {};
+  const demoClosePin = demo ? { initial: demo.closePin, note: "Demo: the officer's close PIN is filled in. Tap OK." } : {};
 
   const ctx = {
     service, ui, go, askPin,
+    demo: Boolean(demo),
+    menuFlow: () => askPin({
+      ...demoClosePin, title: 'Officer Menu', label: 'Close PIN', recovery: true, verifyOnly: true, gate: true,
+      onOk: (pin) => { ui.officerPin = pin; return go({ name: 'menu' }); },
+    }),
     unlockFlow: () => askPin({
       ...demoPin, title: 'Officer', label: 'Unlock PIN', run: (pin) => service.unlock(pin),
       onOk: () => { ui.ballot = { step: 0, selections: {}, fromReview: false }; return go({ name: 'ballot' }); },
