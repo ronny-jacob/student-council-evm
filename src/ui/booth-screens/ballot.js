@@ -1,5 +1,12 @@
 import { h } from '../dom.js';
 
+// The officer's cancel sits at the top right, sharing a line with a short note, far from the voter's
+// Back, Next and Cast My Vote at the bottom, so a voter's thumb doesn't land on it by mistake.
+function topLine(ctx, note) {
+  return h('div', { class: 'ballot-top' }, note,
+    h('button', { class: 'btn small officer-cancel', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'));
+}
+
 function mockBanner(ctx) {
   return ctx.service.state.phase === 'mock' ? h('div', { class: 'banner', role: 'status' }, 'MOCK POLL: test votes only') : null;
 }
@@ -25,8 +32,8 @@ export function ballotScreen(ctx) {
 
   return h('main', { class: 'screen' },
     mockBanner(ctx),
-    h('p', { class: 'progress' }, `Post ${b.step + 1} of ${posts.length}`),
     h('h1', {}, post.title),
+    topLine(ctx, h('p', { class: 'progress' }, `Post ${b.step + 1} of ${posts.length}`)),
     h('p', { class: 'help', testid: 'ballot-hint' }, `Tap one name, then ${last || b.fromReview ? 'Review' : 'Next'}.`),
     h('div', { role: 'radiogroup', 'aria-label': post.title, class: 'cards' }, cards),
     h('div', { class: 'row' },
@@ -36,7 +43,6 @@ export function ballotScreen(ctx) {
         else { b.step += 1; rerender(); }
       } }, last || b.fromReview ? 'Review' : 'Next'),
     ),
-    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'),
   );
 }
 
@@ -53,13 +59,12 @@ export function reviewScreen(ctx) {
   return h('main', { class: 'screen' },
     mockBanner(ctx),
     h('h1', {}, 'Check Your Choices'),
-    h('p', {}, 'Tap a row to change it.'),
+    topLine(ctx, h('p', { class: 'help' }, 'Tap a row to change it.')),
     h('ul', { class: 'review' }, posts.map((p, i) =>
       h('li', {}, h('button', { class: 'btn row-btn', type: 'button', testid: `review-${p.id}`, onclick: () => {
         b.step = i; b.fromReview = true; go({ name: 'ballot' });
       } }, h('span', {}, `${p.title} → `), h('strong', {}, name(p)))))),
     cast,
-    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'),
   );
 }
 

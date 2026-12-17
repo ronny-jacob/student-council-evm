@@ -506,3 +506,36 @@ test('the beep waits for the sound to wake, and wakes it again after the screen 
   }
   await expect.poll(() => page.evaluate(() => window.__tones)).toEqual(['running', 'running', 'running']);
 });
+
+// The officer's cancel sits at the top, out of the way of the voter's thumbs: above the names and well clear of
+// Back, Next and Cast My Vote, and smaller than them.
+test('Officer: Cancel Ballot sits at the top, away from Back, Next and Cast My Vote', async ({ page }) => {
+  await setupBooth(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await tid(page, 'candidate-pres1').click();
+  const box = (id) => tid(page, id).boundingBox();
+
+  let cancel = await box('cancel-ballot');
+  const firstName = await box('candidate-pres1');
+  const next = await box('next');
+  expect(cancel.y + cancel.height).toBeLessThanOrEqual(firstName.y);
+  expect(cancel.y + cancel.height).toBeLessThan(next.y - 150);
+  expect(cancel.height).toBeLessThan(next.height);
+  // it shares a line with "Post 1 of 4"
+  const progress = await page.locator('.progress').boundingBox();
+  expect(Math.abs((progress.y + progress.height / 2) - (cancel.y + cancel.height / 2))).toBeLessThan(cancel.height / 2);
+
+  for (const post of POSTS.slice(1)) {
+    await tid(page, 'next').click();
+    await tid(page, `candidate-${post}1`).click();
+  }
+  await tid(page, 'next').click();
+  await expect(page.getByRole('heading', { name: 'Check Your Choices' })).toBeVisible();
+  cancel = await box('cancel-ballot');
+  const firstRow = await box('review-pres');
+  const cast = await box('cast');
+  expect(cancel.y + cancel.height).toBeLessThanOrEqual(firstRow.y);
+  expect(cancel.y + cancel.height).toBeLessThan(cast.y - 150);
+  expect(cancel.height).toBeLessThan(cast.height);
+});
