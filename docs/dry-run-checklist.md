@@ -6,9 +6,11 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 
 - [ ] Write a tally sheet in advance: for each booth, the votes each candidate will get (for example 10 votes per booth).
 - [ ] Create the election file in the app ("Create Election File"), preview the ballot, save it and note its Config ID. Send it to every device.
-- [ ] Install the app on all 4 devices and the laptop from the hosted address, while online.
+- [ ] Install the app on all 4 devices and the laptop from the hosted address, while online. On Android use **Chrome** (⋮ → Install app), not Brave or Firefox; on iPhone/iPad use Safari (Share → Add to Home Screen). Always open it from that icon.
+- [ ] Android: Settings → Apps → Chrome → Battery → **Unrestricted** (Samsung: also add Chrome to "Never sleeping apps"). Turn the **media volume** up; on iPhones, the silent switch off.
 - [ ] Open the app twice on each device, then switch on airplane mode for the whole run.
 - [ ] Lock each device (Guided Access, App pinning or kiosk).
+- [ ] With each device pinned, press the power button to turn the screen off, then on, three times: once on the welcome page, once on the booth's main screen, once in the middle of a ballot. Each time the same screen comes back. If it shows a blank page with the web address and an X at the top, the app was not installed from Chrome: reinstall it.
 
 ## Booths
 
@@ -17,6 +19,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 - [ ] Seal each booth with its booth and unit number. Note each session code.
 - [ ] Cast the scripted votes exactly as on the tally sheet.
 - [ ] Each cast vote gives one beep that the officer can hear from their seat. If not, turn the volume up (and, on an iPhone, the silent switch off).
+- [ ] On each booth, leave the screen off for 2 minutes, turn it on and cast a vote: it still beeps.
 - [ ] Reload the page in the middle of a ballot: the voter returns to a safe state and no vote is lost or doubled.
 - [ ] Wrong PIN 5 times: a warning after the 3rd, then a 30 second countdown, then "You can try again now."
 

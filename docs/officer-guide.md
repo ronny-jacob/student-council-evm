@@ -13,7 +13,7 @@ New to the app? Open the link and tap "I Want to See How It Works" for a 3-minut
 ## The day before: install and lock
 
 1. Open the web address the returning officer gives you, online.
-2. Choose "Add to Home Screen" (iPad/iPhone) or "Install app" (Android, Chrome).
+2. Choose "Add to Home Screen" (iPad/iPhone, in Safari) or "Install app" (Android: **use Chrome**, not Brave or Firefox, whose home-screen copies can go blank after the screen turns off). On Android, also set Settings → Apps → Chrome → Battery → Unrestricted, and turn the media volume up for the beep.
 3. Open the installed app twice, then switch off Wi-Fi and data and check it still opens.
 4. Lock the device to the app:
    - **iPad:** Settings, Accessibility, Guided Access. Turn it on, open the app, triple-click the side or Home button.

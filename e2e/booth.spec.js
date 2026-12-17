@@ -539,3 +539,41 @@ test('Officer: Cancel Ballot sits at the top, away from Back, Next and Cast My V
   expect(cancel.y + cancel.height).toBeLessThan(cast.y - 150);
   expect(cancel.height).toBeLessThan(cast.height);
 });
+
+// Makes the next write to the phone's storage fail, as a full or broken storage would.
+async function failNextWrite(page) {
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function failOnce() {
+      IDBObjectStore.prototype.put = put;
+      throw new DOMException('Storage failed', 'UnknownError');
+    };
+  });
+}
+
+test('a vote that fails to save says so, counts nothing and makes no beep', async ({ page }) => {
+  await recordBeeps(page);
+  await setupBooth(page);
+  await sealBooth(page);
+  await expect(tid(page, 'ballots-cast')).toHaveText('0');
+
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await fillBallot(page);
+  await failNextWrite(page);
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'flash')).toHaveText('Your vote could not be recorded. Call the officer.');
+  await expect(tid(page, 'recorded')).toHaveCount(0);
+  await expect(tid(page, 'ballots-cast')).toHaveText('0');
+  expect(await page.evaluate(() => window.__beeps.length)).toBe(0);
+
+  // The next voter votes normally, and that vote beeps.
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await fillBallot(page);
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'recorded')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__beeps.length)).toBe(1);
+  await page.reload();
+  await expect(tid(page, 'ballots-cast')).toHaveText('1');
+});
