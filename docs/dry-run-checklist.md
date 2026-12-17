@@ -30,11 +30,11 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 
 - [ ] Close every booth. Photograph each tally screen.
 - [ ] Counting laptop: load the same election file.
-- [ ] Scan the QR codes of all 4 booths with the camera, typing only each session code from the agents' sheet first.
+- [ ] Scan the QR codes of all 4 booths with the camera, typing only each session code from the session sheet first.
 - [ ] Also enter one booth by typing the numbers and checksum.
 - [ ] Spare unit: counting asks for confirmation and shows it separately.
 - [ ] Missing unit: add the spare's unit 2 before the failed device's unit 1. Counting stays Provisional and lists unit 1 as missing. Then add unit 1 (do not mark it lost).
-- [ ] With every booth in, the result stays Provisional and asks you to declare it. Declaring it (in front of agents) turns it Final and shows Print.
+- [ ] With every booth in, the result stays Provisional and asks you to declare it. Declaring it turns it Final and shows Print.
 - [ ] Final results match the tally sheet exactly.
 - [ ] Print works: header with election name, Config ID and date; session codes; signature lines.
 

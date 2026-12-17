@@ -102,9 +102,8 @@ await card(`<div class="part">The big picture</div>
   <li>At closing, each booth shows its totals as a QR code.</li>
   <li>The counting laptop scans the 4 codes and adds them up in seconds.</li></ol>`, 13);
 await card(`<div class="part">Who does what</div>
-  <ol><li><b>Returning officer</b>: runs the election, holds the recovery codes, runs counting.</li>
+  <ol><li><b>Returning officer</b>: runs the election, holds the recovery codes and the session sheet, runs counting.</li>
   <li><b>Booth officers</b>: set up the booth and let each voter in.</li>
-  <li><b>Candidates' agents</b>: watch every key step and write down the codes.</li>
   <li><b>Voters</b>: vote in private on the booth screen.</li></ol>`, 12);
 
 // ---------- Part 0: create the election file ----------
@@ -166,8 +165,8 @@ await shot(booth, 'Write down the recovery code. It goes in a sealed envelope th
 await tid(booth, 'recovery-ack').check();
 await tid(booth, 'recovery-done').click();
 
-part = 'Part 2 · Mock poll in front of agents';
-await shot(booth, 'The booth starts in a MOCK POLL. Cast one test vote to check that it works.', { who: 'Agents watch.' });
+part = 'Part 2 · Mock poll';
+await shot(booth, 'The booth starts in a MOCK POLL. Cast one test vote to check that it works.');
 await tid(booth, 'officer-unlock').click();
 await pin(booth, UNLOCK);
 for (const post of POSTS) { await tid(booth, `candidate-${post}c2`).click(); await tid(booth, 'next').click(); }
@@ -179,7 +178,7 @@ await shot(booth, 'Show the mock tally with the close PIN. The test vote appears
 await tid(booth, 'tally-back').click();
 await tid(booth, 'reset-mock').click();
 await pin(booth, CLOSE);
-await shot(booth, 'Reset the mock votes. Agents check that every count is back to zero.', { highlight: booth.getByText('All counts are zero') });
+await shot(booth, 'Reset the mock votes. Check that every count is back to zero.', { highlight: booth.getByText('All counts are zero') });
 
 part = 'Part 3 · Sealing the booth';
 await tid(booth, 'seal').click();
@@ -188,7 +187,7 @@ await shot(booth, 'Seal the booth: choose its booth number. Unit 1 is the main d
 await tid(booth, 'seal-next').click();
 await pin(booth, CLOSE);
 const session1 = (await tid(booth, 'session-code').innerText()).trim();
-await shot(booth, 'Sealed. Agents write this session code on their sheet. It proves later that the votes came from this device.', { highlight: tid(booth, 'session-code'), secs: 8, who: 'Agents: write it down.' });
+await shot(booth, 'Sealed. The returning officer writes this session code on the session sheet. It proves later that the votes came from this device.', { highlight: tid(booth, 'session-code'), secs: 8, who: 'Returning officer: write it down.' });
 
 part = 'Part 4 · Voting';
 await shot(booth, 'For each voter, the officer checks their name on the roll and taps Unlock.', { highlight: tid(booth, 'officer-unlock'), who: 'Booth officer' });
@@ -204,7 +203,7 @@ await shot(booth, 'The review screen shows all four choices. Tap a row to change
 await tid(booth, 'cast').click();
 await shot(booth, '"Your vote has been recorded." The voter leaves the booth.', { highlight: tid(booth, 'recorded'), who: 'Voter' });
 await booth.clock.runFor(3100);
-await shot(booth, 'Between voters the screen shows only how many ballots were cast, never who is ahead. Agents compare this number with the roll.', { highlight: tid(booth, 'ballots-cast'), secs: 8 });
+await shot(booth, 'Between voters the screen shows only how many ballots were cast, never who is ahead. The officer can compare this number with the roll.', { highlight: tid(booth, 'ballots-cast'), secs: 8 });
 
 // Cast more ballots off camera with a deterministic spread of choices.
 const spread = [[1, 1, 2, 1, 3, 2, 1, 2], [2, 1, 2, 3, 2, 1, 2, 2], [1, 3, 3, 1, 3, 2, 3, 1], [2, 2, 1, 1, 2, 3, 2, 1]];
@@ -225,7 +224,7 @@ await shot(booth, 'At closing time the officer opens the Officer Menu with the c
 await tid(booth, 'close-poll').click();
 await shot(booth, 'Confirm. A closed poll can never be reopened.', { highlight: tid(booth, 'confirm-close') });
 await tid(booth, 'confirm-close').click();
-await shot(booth, 'The booth shows its final totals. Agents check the session code matches their sheet and photograph the screen.', { highlight: tid(booth, 'session-code'), secs: 8, who: 'Agents: photograph it.' });
+await shot(booth, 'The booth shows its final totals. Check the session code matches the session sheet and photograph the screen.', { highlight: tid(booth, 'session-code'), secs: 8, who: 'Officer: photograph it.' });
 await shot(booth, 'This QR code carries the totals to the counting laptop.', { highlight: tid(booth, 'result-qr') });
 await shot(booth, 'If the camera fails, these numbers can be typed in by hand. The checksum catches typing mistakes.', { highlight: tid(booth, 'manual-numbers') });
 
@@ -244,7 +243,7 @@ const lap = await countCtx.newPage();
 await lap.goto(BASE);
 part = 'Part 6 · Counting';
 await pickRole(lap, 'role-counting');
-await shot(lap, 'On the counting laptop, choose Counting and choose the same election file.', { highlight: tid(lap, 'config-file'), who: 'Returning officer, with agents watching' });
+await shot(lap, 'On the counting laptop, choose Counting and choose the same election file.', { highlight: tid(lap, 'config-file'), who: 'Returning officer' });
 await tid(lap, 'config-file').setInputFiles(fileOnDisk);
 await shot(lap, 'Once loaded, the file box folds into one line. Check the Config ID.', { highlight: tid(lap, 'loaded-config-id') });
 
@@ -252,7 +251,7 @@ async function enter(booth, unit, session) {
   await tid(lap, 'expected-session').fill(session);
 }
 await enter(1, 1, session1);
-await shot(lap, "For each booth phone, type the session code from the agents' sheet for that booth and unit.", { highlight: tid(lap, 'expected-session') });
+await shot(lap, 'For each booth phone, type the session code from the session sheet for that booth and unit.', { highlight: tid(lap, 'expected-session') });
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r1));
 await shot(lap, 'Then tap Scan QR and hold the booth phone up to the camera. The booth and unit come from the QR code; the app checks the election and session.', { highlight: tid(lap, 'snack') });
 await shot(lap, 'Until every booth is in, the results say Provisional.', { highlight: tid(lap, 'results').getByRole('heading', { name: 'Provisional' }) });
@@ -267,15 +266,15 @@ const r3 = await mk(3, 'M4T-9RW', [30, 28, 17]);
 const r4 = await mk(4, 'H2D-8LV', [33, 24, 18]);
 await enter(2, 1, r2.sessionCode);
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r2));
-// Booth 3: the agent's sheet has a typo, so the app flags it.
+// Booth 3: the session sheet has a typo, so the app flags it.
 await enter(3, 1, 'M4T-9RV');
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r3));
-await shot(lap, "If a session code doesn't match the agents' sheet, the app flags it instead of counting it.", { highlight: tid(lap, 'flag-expected').or(tid(lap, 'add-message')) });
-await shot(lap, 'Officer and agents check the device and the sheets together, then choose Accept or Reject.', { highlight: tid(lap, 'accept-flag'), secs: 7 });
+await shot(lap, "If a session code doesn't match the session sheet, the app flags it instead of counting it.", { highlight: tid(lap, 'flag-expected').or(tid(lap, 'add-message')) });
+await shot(lap, 'The returning officer checks the device and the sheet, then chooses Accept or Reject.', { highlight: tid(lap, 'accept-flag'), secs: 7 });
 await tid(lap, 'accept-flag').click();
 await enter(4, 1, r4.sessionCode);
 await lap.evaluate((t) => window.__evmTestScan(t), encodeResult(r4));
-await shot(lap, "With every booth in, the officer checks the agents' sheets for any spare device, then declares the result final in front of agents.", { highlight: tid(lap, 'declare-final'), secs: 7 });
+await shot(lap, 'With every booth in, the officer checks the session sheet for any spare device, then declares the result final.', { highlight: tid(lap, 'declare-final'), secs: 7 });
 await tid(lap, 'declare-final').click();
 await tid(lap, 'confirm-declare').click();
 await shot(lap, 'Now the results say Final and show the winner for each post.', { highlight: tid(lap, 'results').getByRole('heading', { name: 'Final' }), secs: 8 });
@@ -285,19 +284,19 @@ await shot(lap, 'A tie is never broken by the app. It is flagged for the council
 await lap.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
 await lap.emulateMedia({ media: 'print' });
 await lap.evaluate(() => window.scrollTo(0, 0));
-await shot(lap, 'Print the record. The returning officer and agents sign it. That is the official result.', { highlight: tid(lap, 'print-header'), secs: 7 });
+await shot(lap, 'Print the record. The returning officer signs it. That is the official result.', { highlight: tid(lap, 'print-header'), secs: 7 });
 await lap.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await shot(lap, 'Signature lines are at the bottom of the printed page.', { highlight: tid(lap, 'signatures') });
 
 // ---------- Outro ----------
 await card(`<div class="part">Recap</div>
-  <ol><li>Set up each booth, then run a mock poll and reset it to zero in front of agents.</li>
-  <li>Seal the booth. Agents write down the session code.</li>
+  <ol><li>Set up each booth, then run a mock poll and reset it to zero.</li>
+  <li>Seal the booth. Write its session code on the session sheet.</li>
   <li>Unlock once per voter. One choice per post, then Cast My Vote.</li>
-  <li>Close the poll. Agents check the code and photograph the totals.</li>
+  <li>Close the poll. Check the code and photograph the totals.</li>
   <li>Scan every booth on the counting laptop. Print, sign, done.</li></ol>`, 14);
 await card(`<div class="part">Before polling day</div><h1>Rehearse it once</h1>
-  <p>Run the full dry run the day before, then erase every device. Details are in the returning-officer guide, the officer guide, the agents' briefing and the voter card.</p>`, 9);
+  <p>Run the full dry run the day before, then erase every device. Details are in the returning-officer guide, the officer guide and the voter card.</p>`, 9);
 
 await browser.close();
 

@@ -22,7 +22,7 @@ export const SAMPLE_ELECTION_TEXT = JSON.stringify(SAMPLE_ELECTION, null, 2);
 export const DEMO_PINS = { unlock: '1234', close: '9876' };
 
 // Booth 1's code is the one the demo booth gets when it is sealed; the engine fills it in.
-export const AGENT_CODES = { 1: null, 2: 'K7P-3QX', 3: 'M4T-9RW', 4: 'H2D-8LV' };
+export const SHEET_CODES = { 1: null, 2: 'K7P-3QX', 3: 'M4T-9RW', 4: 'H2D-8LV' };
 
 // Votes per candidate (in candidate order) for each post, per prefilled booth.
 // Per booth, every post's votes add up to that booth's ballots (74, 78, 72).

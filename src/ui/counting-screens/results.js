@@ -33,7 +33,7 @@ export function resultsView(res, anyCounted, onPrint = () => window.print(), onD
     res.complete && !res.final
       ? h('div', { class: 'card declare no-print', testid: 'declare-card' },
         h('p', {}, h('strong', {}, 'Every result that has arrived is counted.')),
-        h('p', {}, 'Before declaring the result, check the agents\' sheets: has every device been added, including any spare device used at a booth?'),
+        h('p', {}, 'Before declaring the result, check the session sheet: has every device been added, including any spare device used at a booth?'),
         h('button', { class: 'btn big primary', type: 'button', testid: 'declare-final', onclick: onDeclare }, 'Yes, Every Device is Added: Declare the Final Result'))
       : null,
     res.posts.map((post) => {

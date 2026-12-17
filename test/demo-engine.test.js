@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect } from 'vitest';
 import { DemoEngine } from '../src/demo/engine.js';
-import { SAMPLE_ELECTION_TEXT, PREFILLED, AGENT_CODES, DEMO_PINS } from '../src/demo/sample.js';
+import { SAMPLE_ELECTION_TEXT, PREFILLED, SHEET_CODES, DEMO_PINS } from '../src/demo/sample.js';
 import { encodeResult, decodeResult, verifyResult } from '../src/result.js';
 import { openStore } from '../src/store.js';
 import { parseConfig } from '../src/config.js';
@@ -35,8 +35,8 @@ describe('demo engine', () => {
     const booth = await e.store.get('booth');
     expect(booth.phase).toBe('sealed');
     expect(booth.ballotsCast).toBe(0);
-    expect(e.agentCodes[1]).toBe(booth.sessionCode);
-    expect(normalizeSessionCode(e.agentCodes[1])).toBe(e.agentCodes[1]);
+    expect(e.sheetCodes[1]).toBe(booth.sessionCode);
+    expect(normalizeSessionCode(e.sheetCodes[1])).toBe(e.sheetCodes[1]);
     await e.leave();
   });
 
@@ -49,8 +49,8 @@ describe('demo engine', () => {
     const tally = await e.store.get('tally');
     expect(await e.store.get('counting-config')).toBe(SAMPLE_ELECTION_TEXT);
     const expected = await e.store.get('expected-sessions');
-    expect(Object.keys(expected).sort()).toEqual([1, 2, 3, 4].map((b) => `${b}-1-${e.agentCodes[b]}`).sort());
-    const out = addResult(tally, e.config, result, { expectedSessionCode: e.agentCodes[1] });
+    expect(Object.keys(expected).sort()).toEqual([1, 2, 3, 4].map((b) => `${b}-1-${e.sheetCodes[b]}`).sort());
+    const out = addResult(tally, e.config, result, { expectedSessionCode: e.sheetCodes[1] });
     expect(out.outcome).toBe('added');
     const fin = finalResults(out.tally, e.config);
     expect(fin.complete).toBe(true);
@@ -96,14 +96,14 @@ describe('demo engine', () => {
     await e.addVoters(3);
     await e.closeBooth();
     await e.prepareCounting({ fresh: true });
-    const code1 = e.agentCodes[1];
+    const code1 = e.sheetCodes[1];
     const cheat = await e.cheat();
     expect(cheat.sessionCode).not.toBe(code1);
     expect(cheat.ballotsCast).toBe(10);
-    expect(e.agentCodes[1]).toBe(code1);
+    expect(e.sheetCodes[1]).toBe(code1);
     await e.prepareCounting({ fresh: true });
     const tally = await e.store.get('tally');
-    const out = addResult(tally, e.config, cheat, { expectedSessionCode: e.agentCodes[1] });
+    const out = addResult(tally, e.config, cheat, { expectedSessionCode: e.sheetCodes[1] });
     expect(out.outcome).toBe('flagged');
     expect(out.reason).toBe('session-mismatch');
     await e.leave();
@@ -117,7 +117,7 @@ describe('demo engine', () => {
       expect(await verifyResult(r)).toBe(true);
       const back = await decodeResult(encodeResult(r));
       expect(back).toEqual(r);
-      expect(back.sessionCode).toBe(AGENT_CODES[booth]);
+      expect(back.sessionCode).toBe(SHEET_CODES[booth]);
     }
     await e.prepareCounting({ fresh: true });
     expect((await e.store.get('tally')).entries).toHaveLength(3);
@@ -139,6 +139,6 @@ describe('demo engine', () => {
     expect(await real.get('pin-guard')).toBeUndefined();
     real.close();
     expect(DEMO_PINS.unlock).not.toBe(DEMO_PINS.close);
-    expect(AGENT_CODES[2]).toBe('K7P-3QX');
+    expect(SHEET_CODES[2]).toBe('K7P-3QX');
   });
 });

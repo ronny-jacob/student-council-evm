@@ -7,7 +7,7 @@ import { BoothService } from '../booth-service.js';
 import { buildResult } from '../result.js';
 import { parseConfig, configId } from '../config.js';
 import { newTally, addResult, normalizeSessionCode, expectedKey } from '../counting-logic.js';
-import { SAMPLE_ELECTION_TEXT, DEMO_PINS, AGENT_CODES, PREFILLED } from './sample.js';
+import { SAMPLE_ELECTION_TEXT, DEMO_PINS, SHEET_CODES, PREFILLED } from './sample.js';
 
 const DB = 'evm-demo';
 const CHEAT_BALLOTS = 10;
@@ -19,7 +19,7 @@ export class DemoEngine {
     this.store = store;
     this.config = config;
     this.id = id;
-    this.agentCodes = { ...AGENT_CODES };
+    this.sheetCodes = { ...SHEET_CODES };
     this.#service = service;
   }
 
@@ -31,7 +31,7 @@ export class DemoEngine {
     await service.setup(config, { unlockPin: DEMO_PINS.unlock, closePin: DEMO_PINS.close });
     const sessionCode = await service.seal(DEMO_PINS.close, { booth: 1, unit: 1 });
     const engine = new DemoEngine(store, service, config, await configId(config));
-    engine.agentCodes[1] = sessionCode;
+    engine.sheetCodes[1] = sessionCode;
     return engine;
   }
 
@@ -65,7 +65,7 @@ export class DemoEngine {
   // A real, checksummed BoothResult for a prefilled booth, built by buildResult from a closed state.
   prefilledResult(booth, { ballotsCast, counts } = PREFILLED[booth]) {
     return buildResult({
-      phase: 'closed', configId: this.id, booth, unit: 1, sessionCode: AGENT_CODES[booth],
+      phase: 'closed', configId: this.id, booth, unit: 1, sessionCode: SHEET_CODES[booth],
       ballotsCast, counts: structuredClone(counts),
     });
   }
@@ -79,13 +79,13 @@ export class DemoEngine {
       for (const booth of [2, 3, 4]) {
         const { ballotsCast, counts } = PREFILLED[booth];
         const result = await this.prefilledResult(booth, { ballotsCast, counts });
-        tally = addResult(tally, config, result, { expectedSessionCode: AGENT_CODES[booth] }).tally;
+        tally = addResult(tally, config, result, { expectedSessionCode: SHEET_CODES[booth] }).tally;
       }
       await store.put('tally', tally);
     }
     const expected = {};
     for (const booth of [1, 2, 3, 4]) {
-      const code = normalizeSessionCode(this.agentCodes[booth]);
+      const code = normalizeSessionCode(this.sheetCodes[booth]);
       expected[expectedKey(booth, 1, code)] = code;
     }
     await store.put('expected-sessions', expected);

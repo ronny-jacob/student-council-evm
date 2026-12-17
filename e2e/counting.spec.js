@@ -18,7 +18,7 @@ async function revealAdd(page) {
   if (await toggle.isVisible()) await toggle.click();
 }
 
-// The officer confirms from the agents' sheets that no spare device is still to come.
+// The officer confirms from the session sheet that no spare device is still to come.
 async function declare(page) {
   await tid(page, 'declare-final').click();
   await tid(page, 'confirm-declare').click();
@@ -83,7 +83,7 @@ test('wrong checksum is refused', async ({ page }) => {
 test('session mismatch is flagged until accepted', async ({ page }) => {
   await openCounting(page);
   await addManual(page, await makeResult({ booth: 1, sessionCode: 'CCC-DDD' }), { expected: 'AAA-BBB' });
-  await expect(tid(page, 'add-message')).toContainText("Session code doesn't match what agents recorded");
+  await expect(tid(page, 'add-message')).toContainText("Session code doesn't match the session sheet");
   await expect(tid(page, 'results').getByRole('heading', { name: 'Provisional' })).toBeVisible();
   await expect(tid(page, 'results')).toContainText('No booths counted yet');
   await tid(page, 'accept-flag').click();
@@ -183,7 +183,7 @@ test('scan with a blank expected session is refused', async ({ page }) => {
   await openCounting(page);
   await typeCode(page, '');
   await tid(page, 'scan').click();
-  await expect(tid(page, 'add-message')).toContainText("session code from the agents' sheet");
+  await expect(tid(page, 'add-message')).toContainText('session code from the session sheet');
   await expect(tid(page, 'scan-video')).toBeHidden(); // camera does not start without it
   await scan(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
   await expect(tid(page, 'add-message')).toContainText('session code');
@@ -248,7 +248,7 @@ test('a missing unit blocks Final until marked lost', async ({ page }) => {
   await tid(page, 'cancel-mark-lost').click();
   await expect(tid(page, 'missing-unit')).toHaveCount(1);
   await tid(page, 'mark-lost-2-2').click();
-  await expect(tid(page, 'add-message')).toContainText('in front of the candidate agents');
+  await expect(tid(page, 'add-message')).toContainText('as lost? Its votes will not be counted.');
   await tid(page, 'confirm-mark-lost').click();
   await expect(tid(page, 'missing-unit')).toHaveCount(0);
   await declare(page);
@@ -326,7 +326,7 @@ test('printed record has a header, session codes and signature lines', async ({ 
   await expect(tid(page, 'print-header')).toContainText(`Config ID: ${cid}`);
   await expect(tid(page, 'print-header')).toContainText('Printed on:');
   await expect(tid(page, 'signatures')).toContainText('Returning officer');
-  await expect(tid(page, 'signatures')).toContainText('Candidate agents');
+  await expect(tid(page, 'signatures')).not.toContainText('agent');
   await expect(tid(page, 'booth-list')).toContainText('K7P-42T');
   await expect(tid(page, 'expected-session')).toBeHidden();
   await expect(tid(page, 'declare-card')).toHaveCount(0);

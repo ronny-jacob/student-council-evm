@@ -25,13 +25,13 @@ const RESULT_MESSAGES = {
   'not-closed': 'That booth has not been closed yet.',
 };
 const SAVE_FAILED = 'Could not save this result. Do not reload. Call the returning officer.';
-const SESSION_MESSAGE = "First type the session code from the agents' sheet for this booth unit (like K7P-42Q).";
-const MANUAL_HEADER_MESSAGE = "Type the booth number, unit number and the session code from the agents' sheet.";
+const SESSION_MESSAGE = "First type the session code from the session sheet for this booth unit (like K7P-42Q).";
+const MANUAL_HEADER_MESSAGE = "Type the booth number, unit number and the session code from the session sheet.";
 const MANUAL_SESSION_MESSAGE = 'Type the session code shown on the booth screen (like K7P-42Q).';
 const CLASH_MESSAGE = (r) => `Booth ${r.booth} unit ${r.unit} already has a result with a different session code. `
-  + 'Two devices may have been sealed with the same unit number. Resolve in front of agents.';
-const MISMATCH_MESSAGE = (r) => `Session code doesn't match what agents recorded for Booth ${r.booth} unit ${r.unit}: possible reset. `
-  + `First check the code was typed from the Booth ${r.booth} unit ${r.unit} row of the agents' sheet. Resolve in front of agents.`;
+  + 'Two devices may have been sealed with the same unit number. Check both devices before deciding.';
+const MISMATCH_MESSAGE = (r) => `Session code doesn't match the session sheet for Booth ${r.booth} unit ${r.unit}: possible reset. `
+  + `First check the code was typed from the Booth ${r.booth} unit ${r.unit} row of the session sheet.`;
 
 // `demo` (optional, the demo only): { onChange({ final, complete, booths }) } follows every refresh, and the camera
 // button is left out. Returns { unmount, submitResult(result, expectedSessionCode) }: unmount stops the scanner and
@@ -49,10 +49,6 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   const printHeader = h('div', { class: 'print-only', testid: 'print-header' });
   const signatures = h('section', { class: 'print-only signatures', testid: 'signatures' },
     h('p', { class: 'signature' }, 'Returning officer: name and signature'),
-    h('p', { class: 'signature' }, 'Candidate agents: names and signatures'),
-    h('p', { class: 'signature' }, ' '),
-    h('p', { class: 'signature' }, ' '),
-    h('p', { class: 'signature' }, ' '),
   );
   const workArea = h('div', { class: 'work', hidden: true });
   const loadedBar = h('div', { class: 'card loaded-bar no-print', hidden: true });
@@ -272,7 +268,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     setChildren(flags, ...tally.entries.filter((e) => e.status === 'flagged').map((e) => h('div', { class: 'card flag', testid: 'flag-card' },
       h('p', {}, `Booth ${e.booth} unit ${e.unit} is flagged.`),
       e.flag === 'unit-clash' ? h('p', {}, CLASH_MESSAGE(e)) : null,
-      h('p', {}, 'Session code typed from the agents\' sheet: ',
+      h('p', {}, 'Session code typed from the session sheet: ',
         h('strong', { testid: 'flag-expected' }, ui.expected[expectedKey(e.booth, e.unit, e.sessionCode)] ?? 'not recorded')),
       h('p', {}, 'Session code in the result: ', h('strong', { testid: 'flag-received' }, e.sessionCode)),
       h('div', { class: 'flag-actions' },
@@ -286,7 +282,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         flagged
           ? h('p', {}, 'Resolve its flag above first.')
           : h('button', { class: 'btn', type: 'button', testid: `mark-lost-${booth}-${unit}`, onclick: () => askMarkLost(booth, unit) },
-            'Mark Unit Lost (in Front of Agents)'));
+            'Mark Unit Lost'));
     }));
     demo?.onChange?.({ final: res.final, complete: res.complete, booths: tally.entries.map((e) => e.booth) });
   }
@@ -296,7 +292,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       warn('First decide on the waiting extra unit above.');
       return;
     }
-    warn('Declare the final result? Do this in front of the candidate agents.',
+    warn('Declare the final result?',
       h('button', { class: 'btn primary', type: 'button', testid: 'confirm-declare', onclick: async () => {
         let next;
         try {
@@ -313,7 +309,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   }
 
   function askMarkLost(booth, unit) {
-    warn(`Mark booth ${booth} unit ${unit} as lost? Do this only in front of the candidate agents. Its votes will not be counted.`,
+    warn(`Mark booth ${booth} unit ${unit} as lost? Its votes will not be counted.`,
       h('button', { class: 'btn danger-text', type: 'button', testid: 'confirm-mark-lost', onclick: async () => {
         let next;
         try {
@@ -371,7 +367,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     refresh();
   }
 
-  // The agents' session code must be typed before any result is decoded or added.
+  // The session code from the session sheet must be typed before any result is decoded or added.
   function checkCode(value) {
     const code = normalizeSessionCode(value);
     if (!code) warn(SESSION_MESSAGE);
@@ -469,7 +465,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     }
   }
 
-  // The demo's one-tap handover: the same path as a scan once the agents' code is typed.
+  // The demo's one-tap handover: the same path as a scan once the sheet's code is typed.
   async function submitResult(result, expectedSessionCode) {
     if (unmounted || !ui.config) return;
     say('');

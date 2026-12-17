@@ -25,7 +25,7 @@ Your work is kept on the device as you type, so you can close the app and come b
 ## Step 2: Check it
 
 1. Tap **Preview Ballot**. You see exactly what voters will see, marked "PREVIEW: nothing is recorded". Go through every post and check spelling, order and photos.
-2. Ask a second person, ideally with candidates' agents present, to check the names against the official nomination list.
+2. Ask a second person to check the names against the official nomination list.
 
 ## Step 3: Save it
 

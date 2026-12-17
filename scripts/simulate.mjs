@@ -163,7 +163,7 @@ async function setUpBooth(n, unit, { shots = false } = {}) {
   await pin(page, close);
   const session = (await tid(page, 'session-code').innerText()).trim();
   if (shots) await shot(page, 'booth-sealed-idle');
-  note(`booth ${n} unit ${unit} sealed, agents record session ${session}`);
+  note(`booth ${n} unit ${unit} sealed, session ${session} written on the session sheet`);
   return { ctx, page, unlock, close, recovery, session, n, unit, cast: 0 };
 }
 
@@ -193,7 +193,7 @@ async function vote(b, { changeOnReview = false, shots = false } = {}) {
   b.cast += 1;
 }
 
-note('3. Setting up the 4 booths with mock polls in front of agents');
+note('3. Setting up the 4 booths with mock polls');
 for (const n of [1, 2, 3, 4]) booths[n] = await setUpBooth(n, 1, { shots: n === 1 });
 
 // ---------------- 4. Voting with incidents ----------------
@@ -241,7 +241,7 @@ for (let k = 0; k < 20; k++) await vote(booths[3]);
 }
 for (let k = 20; k < plan[3]; k++) await vote(booths[3]);
 
-// Booth 4: phone dies after 40 votes; the spare is set up as unit 2 in front of agents.
+// Booth 4: phone dies after 40 votes; the spare is set up as unit 2.
 for (let k = 0; k < plan[4]; k++) await vote(booths[4]);
 note('booth 4 unit 1 battery dies; spare set up as booth 4 unit 2');
 const spare = await setUpBooth(4, 2);
@@ -268,7 +268,7 @@ async function closeBooth(b, { useRecovery = false, shots = false } = {}) {
   await tid(p, 'result-qr').waitFor();
   if (shots) await shot(p, 'booth-closed', true);
   const session = (await tid(p, 'session-code').innerText()).trim();
-  check(session === b.session, `booth ${b.n}/${b.unit}: session code at close matches the agents' sheet`);
+  check(session === b.session, `booth ${b.n}/${b.unit}: session code at close matches the session sheet`);
   check((await tid(p, 'ballots-cast').innerText()).trim() === String(b.cast), `booth ${b.n}/${b.unit}: ${b.cast} ballots cast`);
   const qrPng = `${OUT}qr-${b.n}-${b.unit}.png`;
   await tid(p, 'result-qr').screenshot({ path: qrPng });
@@ -278,7 +278,7 @@ async function closeBooth(b, { useRecovery = false, shots = false } = {}) {
   const manual = await tid(p, 'manual-numbers').innerText();
   results.push({ ...b, y4m, manual });
 }
-// Booth 1's officer forgot the close PIN: the recovery envelope is opened in front of agents.
+// Booth 1's officer forgot the close PIN: the returning officer opens the recovery envelope.
 await closeBooth(booths[1], { useRecovery: true, shots: true });
 await closeBooth(booths[2]);
 await closeBooth(booths[3]);
@@ -323,7 +323,7 @@ async function addResult(r, { expected = r.session, manual = false } = {}) {
   }, null, { timeout: 15_000 });
   let msg = await outcome();
   if (/Add this as an extra unit\?/.test(msg)) {
-    note(`booth ${r.n} unit ${r.unit}: app asks "${msg.split('?')[0]}?" (spare device); confirmed in front of agents`);
+    note(`booth ${r.n} unit ${r.unit}: app asks "${msg.split('?')[0]}?" (spare device); confirmed by the returning officer`);
     await shot(page, 'counting-extra-unit', true);
     await tid(page, 'confirm-extra').click();
     await page.waitForFunction(() => !/extra unit\?/.test(document.querySelector('[data-testid="add-message"]')?.textContent ?? ''), null, { timeout: 15_000 });
@@ -338,7 +338,7 @@ async function addResult(r, { expected = r.session, manual = false } = {}) {
 }
 for (const r of results) {
   const isManual = r.n === 3;
-  const typo = r.n === 4 && r.unit === 2; // agent wrote one letter wrong on the sheet
+  const typo = r.n === 4 && r.unit === 2; // one letter was written wrong on the session sheet
   const expected = typo ? r.session.slice(0, -1) + (r.session.endsWith('A') ? 'B' : 'A') : r.session;
   const { ctx, page, msg } = await addResult(r, { expected, manual: isManual });
   note(`booth ${r.n} unit ${r.unit}: "${msg}"`);
@@ -360,7 +360,7 @@ note('7. Final result checked against every vote cast');
   const { ctx, page } = await openLaptop();
   const results = tid(page, 'results');
   check(await visible(results.getByRole('heading', { name: 'Provisional' })), 'with every device in, the result stays Provisional until declared');
-  check(await visible(tid(page, 'declare-card')), 'the laptop asks the officer to confirm from the agents\' sheets that every device is added');
+  check(await visible(tid(page, 'declare-card')), 'the laptop asks the officer to confirm from the session sheet that every device is added');
   check((await tid(page, 'print').count()) === 0, 'printing is offered only for a declared result');
   await shot(page, 'counting-declare', true);
   await tid(page, 'declare-final').click();

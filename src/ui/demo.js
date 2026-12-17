@@ -11,14 +11,14 @@ import { DEMO_PINS } from '../demo/sample.js';
 import { buildResult } from '../result.js';
 
 const SAY = {
-  start: "The officer checks this booth starts at zero, in front of the candidates' agents. Agents write down this session code.",
+  start: 'The officer checks this booth starts at zero, then writes this session code on the session sheet.',
   vote: 'Pick one name for each post, check, and cast.',
   voted: 'Vote again as another student with "Officer: Start a Vote", or add 20 demo voters. Then close the booth.',
   closed: 'At the counting table this QR code is scanned in seconds.',
   counting: "Every booth's result is combined in minutes, not hours.",
-  declare: "The officer checks the agents' sheets for spare phones, then declares the result. Scroll down and tap Declare Final Result.",
+  declare: "The officer checks the session sheet for spare phones, then declares the result. Scroll down and tap Declare Final Result.",
   cheat: 'Now replay the day, but a volunteer secretly resets Booth 1 during polling and adds 10 votes.',
-  caught: 'The officer and agents check it together. It is not counted until they decide. Reject it if the agents can\'t explain the new code.',
+  caught: 'It is not counted until the officer decides. Reject it if no one can explain the new code.',
   guide: 'That was the whole day. Here it is for a real election.',
   error: 'Something went wrong in the demo. Tap Try Again.',
 };
@@ -26,7 +26,7 @@ const SAY = {
 const GUIDE_STEPS = [
   'A week before: the returning officer makes the election file and sends it to every booth phone and the counting laptop.',
   'The day before: open the app link on every device while online, then do a practice run.',
-  'Polling morning: each booth loads the file, sets two PINs and casts a test vote. Then it is sealed and agents write down its session code.',
+  'Polling morning: each booth loads the file, sets two PINs and casts a test vote. Then it is sealed and its session code goes on the returning officer\'s session sheet.',
   'Voting: the officer checks each student on the list and unlocks one ballot for them.',
   'Closing: the officer closes the poll. The booth shows its totals and a QR code.',
   'Counting: the laptop scans each booth\'s QR code, flags anything odd, and the officer declares the final result. Print it and sign it.',
@@ -138,7 +138,7 @@ export async function mountDemo(root, { onLeave }) {
   const handover = () => act(async () => {
     const result = await buildResult(await engine.store.get('booth'));
     if (ended) return;
-    await current.submitResult(result, engine.agentCodes[1]);
+    await current.submitResult(result, engine.sheetCodes[1]);
     showMessage();
   });
   const cheat = () => act(async () => {
@@ -149,7 +149,7 @@ export async function mountDemo(root, { onLeave }) {
     if (ended) return;
     state.step = 'cheat';
     if (!(await countingScreen())) return;
-    await current.submitResult(result, engine.agentCodes[1]);
+    await current.submitResult(result, engine.sheetCodes[1]);
     showMessage();
   });
   const guide = () => act(async () => {
@@ -171,12 +171,12 @@ export async function mountDemo(root, { onLeave }) {
   const button = (testid, label, onclick, cls = '') =>
     h('button', { class: `btn ${cls}`.trim(), type: 'button', testid, disabled: busy || ended, onclick }, label);
 
-  // The agents' sheet the officer types from at the counting table (filled in by the demo).
-  function agentsSheet() {
+  // The session sheet the officer types from at the counting table (filled in by the demo).
+  function sessionSheet() {
     if (!engine) return null;
-    return h('table', { class: 'tally agents-sheet' },
-      h('caption', {}, "The Agents' Sheet: The Session Codes the Officer Checks Against"),
-      h('tbody', {}, [1, 2, 3, 4].map((b) => h('tr', {}, h('td', {}, `Booth ${b} unit 1`), h('td', {}, engine.agentCodes[b])))));
+    return h('table', { class: 'tally session-sheet' },
+      h('caption', {}, 'The Session Sheet: The Session Codes the Officer Checks Against'),
+      h('tbody', {}, [1, 2, 3, 4].map((b) => h('tr', {}, h('td', {}, `Booth ${b} unit 1`), h('td', {}, engine.sheetCodes[b])))));
   }
 
   function narration() {
@@ -222,7 +222,7 @@ export async function mountDemo(root, { onLeave }) {
   function renderCard() {
     const n = narration();
     if (text.textContent !== n.say) text.textContent = n.say;
-    setChildren(extra, n.sheet ? agentsSheet() : null);
+    setChildren(extra, n.sheet ? sessionSheet() : null);
     setChildren(actions, ...(n.buttons ?? []));
   }
 

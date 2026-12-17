@@ -88,7 +88,7 @@ export function addResult(tally, config, result, { expectedSessionCode, confirmE
   return flag ? { tally: next, outcome: 'flagged', reason: flag } : { tally: next, outcome: 'added' };
 }
 
-// Records, in front of agents, that a unit's device is lost and its result will never be added.
+// Records that a unit's device is lost and its result will never be added.
 export function markUnitLost(tally, booth, unit) {
   if (!isInt(booth, 1) || booth > tally.booths) throw new CountError('bad-counts', 'Booth number is out of range');
   if (!isInt(unit, 1)) throw new CountError('bad-counts', 'Invalid unit number');
@@ -150,12 +150,12 @@ export function finalResults(tally, config) {
     return { postId: post.id, title: post.title, rows: sorted, winners, tie: winners.length > 1 };
   });
   // complete: every result that has arrived is counted. final: the returning officer has also
-  // confirmed, from the agents' sheets, that no device (such as a spare) is still to come.
+  // confirmed, from the session sheet, that no device (such as a spare) is still to come.
   const final = complete && tally.declared === true;
   return { complete, final, ballotsTotal, posts, missingUnits, lostUnits };
 }
 
-// The returning officer declares the result final after checking the agents' sheets for
+// The returning officer declares the result final after checking the session sheet for
 // spare devices: the laptop cannot know about a spare that has not been added yet.
 export function declareFinal(tally, config) {
   if (!finalResults(tally, config).complete) throw new CountError('not-complete', 'Some results are missing or flagged');

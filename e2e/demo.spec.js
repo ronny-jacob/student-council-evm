@@ -29,7 +29,7 @@ const resultsHeading = (page) => tid(page, 'results').locator('h2').first();
 
 // Steps 1 to 5 of the demo, ending with the cheat caught.
 async function wholeDemo(page) {
-  await expect(tid(page, 'demo-narration')).toContainText('Agents write down this session code.');
+  await expect(tid(page, 'demo-narration')).toContainText('writes this session code on the session sheet.');
   await expect(tid(page, 'ballots-cast')).toHaveText('0');
   await voteOnce(page);
   await page.clock.runFor(61_000);
@@ -50,16 +50,16 @@ async function wholeDemo(page) {
   await expect(tid(page, 'change-role')).toHaveCount(0);
   await tid(page, 'demo-handover').click();
   await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
-  await expect(tid(page, 'demo-narration')).toContainText("The officer checks the agents' sheets for spare phones, then declares the result.");
+  await expect(tid(page, 'demo-narration')).toContainText('The officer checks the session sheet for spare phones, then declares the result.');
   await tid(page, 'declare-final').click();
   await tid(page, 'confirm-declare').click();
   await expect(resultsHeading(page)).toHaveText('Final');
   await expect(tid(page, 'demo-narration')).toContainText('Now replay the day');
   await tid(page, 'demo-cheat').click();
-  await expect(tid(page, 'add-message')).toContainText("Session code doesn't match what agents recorded");
+  await expect(tid(page, 'add-message')).toContainText("Session code doesn't match the session sheet");
   await expect(tid(page, 'flag-card')).toBeVisible();
   await expect(resultsHeading(page)).toHaveText('Provisional');
-  await expect(tid(page, 'demo-narration')).toContainText('It is not counted until they decide.');
+  await expect(tid(page, 'demo-narration')).toContainText('It is not counted until the officer decides.');
 }
 
 // Every key and value of a database, read in the page. Only called once the app has opened `evm` itself.
@@ -89,7 +89,7 @@ test('the whole demo: vote, count, declare, then the cheat is caught', async ({ 
   await expect(page.getByRole('heading', { name: 'How to Run the Real Election' })).toBeVisible();
   await expect(tid(page, 'demo-banner')).toBeVisible();
   await tid(page, 'demo-again').click();
-  await expect(tid(page, 'demo-narration')).toContainText('Agents write down this session code.');
+  await expect(tid(page, 'demo-narration')).toContainText('writes this session code on the session sheet.');
   await expect(tid(page, 'ballots-cast')).toHaveText('0');
   await tid(page, 'demo-exit').click();
   await expect(tid(page, 'welcome-demo')).toBeVisible();
@@ -197,7 +197,7 @@ test('after the handover and the cheat the narration is in view', async ({ page 
   await tid(page, 'demo-cheat').click();
   await expect(tid(page, 'flag-card')).toBeVisible();
   await expect.poll(() => inViewport(page, tid(page, 'demo-guide'))).toBe(true);
-  await expect(tid(page, 'demo-narration')).toContainText("Reject it if the agents can't explain the new code.");
+  await expect(tid(page, 'demo-narration')).toContainText('Reject it if no one can explain the new code.');
 });
 
 test('a demo printout is marked as a demo', async ({ page }) => {

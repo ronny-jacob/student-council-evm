@@ -422,7 +422,7 @@ test('the sealed and closed screens show the session code large', async ({ page 
   await setupBooth(page);
   await sealBooth(page);
   await expect(page.locator('.code-panel-code')).toHaveText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
-  await expect(page.locator('.code-panel')).toContainText('agents: write this down');
+  await expect(page.locator('.code-panel')).toContainText('write it on the session sheet');
 });
 
 // Replaces the page's Web Audio with a recorder: each tone started is pushed to window.__beeps as its frequency.
