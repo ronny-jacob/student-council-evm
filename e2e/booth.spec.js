@@ -371,7 +371,7 @@ test('integrity failure shows stored numbers as INVALID behind the close PIN', a
   await enterPin(page, '9876');
   await expect(tid(page, 'invalid-banner')).toHaveText('INVALID');
   await expect(tid(page, 'stored-numbers')).toContainText('President Candidate A: 7');
-  await expect(tid(page, 'stored-numbers')).toContainText('Ballots cast: 0');
+  await expect(tid(page, 'stored-numbers')).toContainText('Ballots Cast: 0');
   await expect(tid(page, 'result-qr')).toHaveCount(0);
   await tid(page, 'stored-numbers-back').click();
   await expect(tid(page, 'integrity-error')).toBeVisible();

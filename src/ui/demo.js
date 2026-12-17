@@ -13,14 +13,14 @@ import { buildResult } from '../result.js';
 const SAY = {
   start: "The officer checks this booth starts at zero, in front of the candidates' agents. Agents write down this session code.",
   vote: 'Pick one name for each post, check, and cast.',
-  voted: 'Vote again as another student with "Officer: start a vote", or add 20 demo voters. Then close the booth.',
+  voted: 'Vote again as another student with "Officer: Start a Vote", or add 20 demo voters. Then close the booth.',
   closed: 'At the counting table this QR code is scanned in seconds.',
   counting: "Every booth's result is combined in minutes, not hours.",
-  declare: "The officer checks the agents' sheets for spare phones, then declares the result. Scroll down and tap Declare final result.",
+  declare: "The officer checks the agents' sheets for spare phones, then declares the result. Scroll down and tap Declare Final Result.",
   cheat: 'Now replay the day, but a volunteer secretly resets Booth 1 during polling and adds 10 votes.',
   caught: 'The officer and agents check it together. It is not counted until they decide. Reject it if the agents can\'t explain the new code.',
   guide: 'That was the whole day. Here it is for a real election.',
-  error: 'Something went wrong in the demo. Tap Try again.',
+  error: 'Something went wrong in the demo. Tap Try Again.',
 };
 
 const GUIDE_STEPS = [

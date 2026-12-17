@@ -30,7 +30,7 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 1. Set up each booth with its volunteer: tap "I'm Running the Real Election", then "Booth Unit", load the election file, check the Config ID, set the PINs.
 2. **Recovery code envelopes.** Each booth shows a recovery code once. The volunteer writes it down, seals it in an envelope and gives it to you. You hold all envelopes. Open one only in front of agents, if a close PIN is lost.
 3. **Mock poll and zero check, in front of agents.** Cast a test vote, choose "Show Mock Tally", then "Reset Mock Votes". The screen says "All counts are zero" and the mock tally shows 0.
-4. **Seal each booth:** "Seal Booth and Start Real Poll", booth number, unit number 1, close PIN. Ballots cast must show 0.
+4. **Seal each booth:** "Seal Booth and Start Real Poll", booth number, unit number 1, close PIN. Ballots Cast must show 0.
 5. **Session codes.** Each sealed booth shows a session code. Agents write it on their session sheet (`docs/agents-session-sheet.md`). You need it at counting.
 6. **Brief the volunteers:** check the voter against the roll, enter the unlock PIN, never leave a device alone, keep Wi-Fi off, call you for anything on this list.
 
@@ -40,7 +40,7 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 - **Lockout:** after the 3rd wrong PIN the screen warns how many tries are left. Five wrong PINs lock the device for 30 seconds, even after a reload; the screen counts down and says when it can be used again. Wait. Do not keep guessing.
 - **Dead device:** use the spare.
   1. Set up the spare if needed, then seal it with the failed booth's number and the **next unused unit number** (for example Booth 2, unit 2).
-  2. Do the zero check in front of agents: Ballots cast shows 0.
+  2. Do the zero check in front of agents: Ballots Cast shows 0.
   3. Agents note the new session code.
   4. If the old device returns, close it normally. It counts as its own unit.
 - **Lost close PIN:** open that booth's envelope in front of agents. The volunteer chooses "Use Recovery Code".

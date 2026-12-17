@@ -27,7 +27,7 @@ New to the app? Open the link and tap "I Want to See How It Works" for a 3-minut
 3. The recovery code is shown once only. Write it down, tick the box, seal it in an envelope and hand it to the returning officer.
 4. Do the mock poll in front of the agents. The screen lists the 4 steps: cast a test vote, choose "Show Mock Tally", then "Reset Mock Votes", then seal. The zero check is "All counts are zero" and the mock tally showing 0.
 5. Choose "Seal Booth and Start Real Poll": enter the booth number and unit number (1 for the main device). If test votes are left, the app asks you to confirm they may be erased.
-6. **Note the session code shown at sealing** (in the big box on screen). Agents write it down too. It is needed at counting. Ballots cast must show 0.
+6. **Note the session code shown at sealing** (in the big box on screen). Agents write it down too. It is needed at counting. Ballots Cast must show 0.
 
 ## During polling
 
@@ -54,7 +54,7 @@ The red screen says "Stored counts are inconsistent. Do not continue. Call the r
 
 1. Keep one spare set up but not sealed. The returning officer sets its PINs and holds them.
 2. Seal it with the failed booth's number and the **next unused unit number** (Booth 2 unit 2).
-3. Run a **zero check in front of the agents**: after sealing, Ballots cast shows 0.
+3. Run a **zero check in front of the agents**: after sealing, Ballots Cast shows 0.
 4. If the failed device comes back, close it as normal. Its votes count as its own unit.
 
 ## Closing

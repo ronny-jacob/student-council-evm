@@ -123,7 +123,7 @@ test('mock screen: Erase this device is red and apart, Seal is the main step', a
   const seal = await tid(page, 'seal').boundingBox();
   const e = await erase.boundingBox();
   expect(e.y - (seal.y + seal.height)).toBeGreaterThanOrEqual(32);
-  // same size class as "Officer: start a vote" (the long label may wrap to a second line on a phone)
+  // same size class as "Officer: Start a Vote" (the long label may wrap to a second line on a phone)
   expect(await css(tid(page, 'seal'), 'fontSize')).toBe(await css(tid(page, 'officer-unlock'), 'fontSize'));
   expect(await css(tid(page, 'seal'), 'minHeight')).toBe(await css(tid(page, 'officer-unlock'), 'minHeight'));
 });

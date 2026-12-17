@@ -189,7 +189,7 @@ test('after the handover and the cheat the narration is in view', async ({ page 
   await tid(page, 'demo-to-counting').click();
   await tid(page, 'demo-handover').click();
   await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
-  await expect(tid(page, 'demo-narration')).toContainText('Scroll down and tap Declare final result.');
+  await expect(tid(page, 'demo-narration')).toContainText('Scroll down and tap Declare Final Result.');
   await expect.poll(() => inViewport(page, tid(page, 'demo-narration').locator('p.demo-text'))).toBe(true);
   await tid(page, 'declare-final').click();
   await tid(page, 'confirm-declare').click();

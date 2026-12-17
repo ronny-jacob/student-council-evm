@@ -16,7 +16,7 @@ export function closedScreen(ctx, result) {
     `Booth: ${result.booth}`,
     `Unit: ${result.unit}`,
     `Session: ${result.sessionCode}`,
-    `Ballots cast: ${result.ballotsCast}`,
+    `Ballots Cast: ${result.ballotsCast}`,
     ...config.posts.flatMap((p) => [
       p.title,
       ...p.candidates.map((c) => `  ${c.name}: ${result.counts[p.id][c.id]}`),
@@ -28,7 +28,7 @@ export function closedScreen(ctx, result) {
     statusTag('Poll Closed'),
     h('p', { class: 'notice' }, 'Poll closed. This cannot be reopened.'),
     codePanel({ label: 'Session Code (agents: check it matches your sheet)', code: result.sessionCode, testid: 'session-code' }),
-    h('p', {}, 'Ballots cast: ', h('strong', { testid: 'ballots-cast' }, String(result.ballotsCast))),
+    h('p', {}, 'Ballots Cast: ', h('strong', { testid: 'ballots-cast' }, String(result.ballotsCast))),
     h('p', {}, 'Config ID: ', h('strong', { testid: 'closed-config-id' }, result.configId)),
     h('h2', {}, 'For the Counting Table: Scan This QR Code'),
     canvas,
@@ -64,7 +64,7 @@ export function storedNumbersScreen(ctx) {
     `Booth: ${show(s.booth)}`,
     `Unit: ${show(s.unit)}`,
     `Session: ${show(s.sessionCode)}`,
-    `Ballots cast: ${show(s.ballotsCast)}`,
+    `Ballots Cast: ${show(s.ballotsCast)}`,
     ...posts.flatMap((p) => [
       p.title,
       ...(p.candidates ?? []).map((c) => `  ${c.name}: ${show(counts[p.id]?.[c.id])}`),

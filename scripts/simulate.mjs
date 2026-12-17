@@ -298,7 +298,7 @@ async function addResult(r, { expected = r.session, manual = false } = {}) {
     const m = r.manual;
     const get = (re) => m.match(re)[1];
     await tid(page, 'manual-session').fill(get(/Session: (\S+)/));
-    await tid(page, 'manual-ballots').fill(get(/Ballots cast: (\d+)/));
+    await tid(page, 'manual-ballots').fill(get(/Ballots Cast: (\d+)/));
     for (let i = 0; i < POSTS.length; i++) {
       for (let j = 0; j < POSTS[i].names.length; j++) {
         const count = get(new RegExp(`  ${POSTS[i].names[j]}: (\\d+)`));

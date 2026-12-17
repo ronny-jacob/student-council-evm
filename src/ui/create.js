@@ -307,7 +307,7 @@ export async function mountCreate(root, store, { onLeave }) {
     const tooLongToPaste = s.raw.length > 60_000;
     return h('main', { class: 'screen surface create' },
       h('h1', {}, 'Election File Saved'),
-      h('p', {}, 'The file ', h('strong', { testid: 'saved-name' }, s.name), ' should now be in this device\'s downloads. If it is not, tap Download again.'),
+      h('p', {}, 'The file ', h('strong', { testid: 'saved-name' }, s.name), ' should now be in this device\'s downloads. If it is not, tap Download Again.'),
       h('p', {}, 'Write down this Config ID. Every booth and the counting laptop must show the same code after loading the file:'),
       codePanel({ label: 'Config ID', code: s.id, testid: 'saved-config-id' }),
       h('p', { class: 'help' }, 'Next: send this file to each booth device and the counting laptop (for example by WhatsApp, email or a USB stick). On each one choose its role, choose this file (it loads at once), and check the Config ID.'),
@@ -316,19 +316,19 @@ export async function mountCreate(root, store, { onLeave }) {
         try {
           await navigator.share({ files: [file], title: s.name });
         } catch (err) {
-          if (err?.name !== 'AbortError') { s.note = 'Sharing did not work. Use Download again instead.'; render(); }
+          if (err?.name !== 'AbortError') { s.note = 'Sharing did not work. Use Download Again instead.'; render(); }
         }
       } }, 'Share File') : null,
       canShare ? null : h('p', { class: 'help', testid: 'share-hint' }, 'To send it by WhatsApp, attach the downloaded file as a Document. Do not paste it as a message.'),
       h('button', { class: 'btn', type: 'button', testid: 'download-again', onclick: download }, 'Download Again'),
-      tooLongToPaste ? null : h('p', { class: 'help', testid: 'copy-help' }, 'To paste it instead of sending the file, tap Copy file text, then paste it into the box on each device\'s setup screen.'),
+      tooLongToPaste ? null : h('p', { class: 'help', testid: 'copy-help' }, 'To paste it instead of sending the file, tap Copy File Text, then paste it into the box on each device\'s setup screen.'),
       tooLongToPaste ? h('p', { class: 'help', testid: 'copy-hidden' }, 'This file is too long to copy and paste because of its photos. Send the file itself.') : h('button', { class: 'btn', type: 'button', testid: 'copy-text', onclick: async () => {
         try {
           await navigator.clipboard.writeText(s.raw);
           s.note = '';
           ui.snack = 'File text copied.';
         } catch {
-          s.note = 'Could not copy on this device. Use Download again instead.';
+          s.note = 'Could not copy on this device. Use Download Again instead.';
         }
         render();
       } }, 'Copy File Text'),

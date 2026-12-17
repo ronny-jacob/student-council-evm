@@ -5,11 +5,11 @@ import { startScanner } from '../../qr.js';
 // With camera: false (the demo) the Scan QR button is left out.
 export function addForm(config, configId, ctx, { camera = true } = {}) {
   const num = (testid, label, extra = {}) => h('input', { type: 'text', inputmode: 'numeric', testid, 'aria-label': label, autocomplete: 'off', ...extra });
-  const booth = num('add-booth', 'Booth number');
-  const unit = num('add-unit', 'Unit number');
+  const booth = num('add-booth', 'Booth Number');
+  const unit = num('add-unit', 'Unit Number');
   const expected = h('input', { type: 'text', id: 'expected-session', testid: 'expected-session', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'like K7P-42Q' });
   const manualSession = h('input', { type: 'text', testid: 'manual-session', 'aria-label': 'Session code', autocomplete: 'off' });
-  const ballots = num('manual-ballots', 'Ballots cast');
+  const ballots = num('manual-ballots', 'Ballots Cast');
   const checksum = h('input', { type: 'text', testid: 'manual-checksum', 'aria-label': 'Checksum', autocomplete: 'off' });
   const counts = {};
   const countRows = config.posts.flatMap((post) => [
@@ -64,7 +64,7 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
       if (done) stopScan();
     } catch {
       scanBox.hidden = true;
-      ctx.warn('The camera could not start. Tap "Type numbers instead".');
+      ctx.warn('The camera could not start. Tap "Type Numbers Instead".');
     }
   }
 
