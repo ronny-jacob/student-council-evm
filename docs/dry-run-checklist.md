@@ -16,6 +16,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 - [ ] Mock poll and zero check on each booth, shown to a second person.
 - [ ] Seal each booth with its booth and unit number. Note each session code.
 - [ ] Cast the scripted votes exactly as on the tally sheet.
+- [ ] Each cast vote gives one beep that the officer can hear from their seat. If not, turn the volume up (and, on an iPhone, the silent switch off).
 - [ ] Reload the page in the middle of a ballot: the voter returns to a safe state and no vote is lost or doubled.
 - [ ] Wrong PIN 5 times: a warning after the 3rd, then a 30 second countdown, then "You can try again now."
 

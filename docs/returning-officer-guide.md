@@ -23,7 +23,7 @@ Booth volunteers use `docs/officer-guide.md`. Agents use `docs/agents-briefing.m
 1. Install the app on every booth device, the spare and the counting laptop while online (steps in `docs/officer-guide.md`). Open it twice, then switch off Wi-Fi and data.
 2. Run the dry run with the checklist.
 3. Reset every device afterwards: on each booth choose "Erase This Device"; on the laptop choose "Start a New Count". Destroy the dry-run recovery envelopes.
-4. Charge everything, including the spare and the laptop.
+4. Charge everything, including the spare and the laptop. Turn every booth device's volume up (on iPhones, the silent switch off): a saved vote beeps.
 
 ## Polling-day morning
 

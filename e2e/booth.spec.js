@@ -424,3 +424,43 @@ test('the sealed and closed screens show the session code large', async ({ page 
   await expect(page.locator('.code-panel-code')).toHaveText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
   await expect(page.locator('.code-panel')).toContainText('agents: write this down');
 });
+
+// Replaces the page's Web Audio with a recorder: each tone started is pushed to window.__beeps as its frequency.
+async function recordBeeps(page) {
+  await page.addInitScript(() => {
+    window.__beeps = [];
+    class FakeAudioContext {
+      constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; }
+      resume() { this.state = 'running'; return Promise.resolve(); }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }; }
+      createOscillator() {
+        const osc = { type: '', frequency: { value: 0 }, connect() {}, stop() {} };
+        osc.start = () => window.__beeps.push(osc.frequency.value);
+        return osc;
+      }
+    }
+    window.AudioContext = FakeAudioContext;
+    window.webkitAudioContext = FakeAudioContext;
+  });
+}
+
+test('casting a vote beeps once, and nothing else beeps', async ({ page }) => {
+  await recordBeeps(page);
+  await setupBooth(page);
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await fillBallot(page);
+  expect(await page.evaluate(() => window.__beeps.length)).toBe(0);
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'recorded')).toBeVisible();
+  expect(await page.evaluate(() => window.__beeps.length)).toBe(1);
+
+  // a cancelled ballot makes no sound
+  await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible({ timeout: 10_000 });
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await tid(page, 'cancel-ballot').click();
+  await enterPin(page, '1234');
+  await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible();
+  expect(await page.evaluate(() => window.__beeps.length)).toBe(1);
+});

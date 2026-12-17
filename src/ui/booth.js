@@ -3,6 +3,7 @@
 
 import { setChildren } from './dom.js';
 import { showSnack, clearSnack } from './snackbar.js';
+import { readyBeep, beep } from './beep.js';
 import { BoothService, PinLockedError } from '../booth-service.js';
 import { BallotError } from '../booth-logic.js';
 import { buildResult } from '../result.js';
@@ -148,8 +149,10 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
     }),
     async castBallot() {
       const selections = { ...ui.ballot.selections };
+      readyBeep(); // still inside the Cast tap, which phones need before they allow sound
       try {
         await service.cast(selections);
+        beep(); // only once the vote is saved
         ui.ballot = null;
         await go({ name: 'recorded' });
         clearTimeout(recordedTimer);

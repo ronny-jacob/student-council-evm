@@ -31,13 +31,14 @@ New to the app? Open the link and tap "I Want to See How It Works" for a 3-minut
 
 ## During polling
 
-1. Place the device so the voter's screen is private but you can reach it. Keep it on charge.
+1. Place the device so the voter's screen is private but you can reach it. Keep it on charge. Keep its volume up (on an iPhone, the silent switch off).
 2. If a voter saw the unlock PIN, choose "Officer Menu" (close PIN), then "Change Unlock PIN".
 3. After the 3rd wrong PIN the screen warns how many tries are left. Five wrong PINs lock the device for 30 seconds, even after a reload; the screen counts down.
 4. If the close PIN is lost, ask the returning officer to open the envelope in front of agents. Choose "Use Recovery Code".
-5. If a voter walks away, choose "Officer: Cancel Ballot" and enter the unlock PIN. Nothing is recorded.
-6. If the screen says **"Your vote could not be recorded"**, the vote was not counted. Call the returning officer before the voter tries again.
-7. If a device shows the welcome page ("I Want to See How It Works"), the role screen or the setup screen unexpectedly, **stop**: it has been reset. Call the returning officer.
+5. Each saved vote gives one beep, the same for every candidate. If you hear none, look at the screen: only "Your Vote Has Been Recorded" means the vote was saved.
+6. If a voter walks away, choose "Officer: Cancel Ballot" and enter the unlock PIN. Nothing is recorded.
+7. If the screen says **"Your vote could not be recorded"**, the vote was not counted. Call the returning officer before the voter tries again.
+8. If a device shows the welcome page ("I Want to See How It Works"), the role screen or the setup screen unexpectedly, **stop**: it has been reset. Call the returning officer.
 
 ## If the screen turns red (integrity error)
 

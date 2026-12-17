@@ -49,7 +49,7 @@ Everything in the demo is practice. A banner says **DEMO – not a real vote**, 
 
 1. The officer checks the student's name on the list, taps **Officer: Start a Vote** and enters the unlock PIN.
 2. The student votes alone: one candidate for each post, then **Cast My Vote**.
-3. "Your Vote Has Been Recorded" appears. Next voter.
+3. The device beeps and "Your Vote Has Been Recorded" appears. Next voter. (Keep the volume up; on an iPhone, the silent switch off.)
 
 The screen shows only how many people have voted, never who is winning.
 
