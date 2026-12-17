@@ -158,7 +158,7 @@ export async function mountDemo(root, { onLeave }) {
     setChildren(stage, h('main', { class: 'screen' },
       h('h1', {}, 'How to Run the Real Election'),
       h('ol', { class: 'steps guide-steps' }, GUIDE_STEPS.map((s) => h('li', {}, s))),
-      h('p', {}, 'To begin, go back to the start and tap "I\'m running the real election". The returning officer has the full guide.'),
+      h('p', {}, 'To begin, go back to the start and tap "I\'m Running the Real Election". The returning officer has the full guide.'),
     ));
   });
 

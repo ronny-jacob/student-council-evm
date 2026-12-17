@@ -35,7 +35,7 @@ export function mockScreen(ctx) {
       askPin({ title: 'Mock Tally', label: 'Close PIN', recovery: true, verifyOnly: true, onOk: () => go({ name: 'tally' }) }) }, 'Show Mock Tally'),
     h('button', { class: 'btn', type: 'button', testid: 'reset-mock', onclick: () =>
       askPin({ title: 'Reset Mock Votes', label: 'Close PIN', recovery: true, run: (pin) => service.resetMock(pin),
-        onOk: () => { ui.snack = 'All counts are zero'; go(null); } }) }, 'Reset Mock Votes'),
+        onOk: () => { ui.flash = 'All counts are zero'; go(null); } }) }, 'Reset Mock Votes'),
     h('button', { class: 'btn big', type: 'button', testid: 'seal', onclick: () => go({ name: 'seal-form' }) }, 'Seal Booth and Start Real Poll'),
     h('button', { class: 'btn danger-text apart', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase This Device'),
   );

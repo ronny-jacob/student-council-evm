@@ -229,10 +229,17 @@ test('post titles on the results are lighter and smaller than the section headin
 
 test('the printout stays black on white', async ({ page }) => {
   await openCounting(page);
-  await addManual(page, await makeResult({ booth: 1, sessionCode: 'K7P-42Q' }));
+  for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: `K7P-42${'QRST'[booth - 1]}` }));
+  await tid(page, 'declare-final').click();
+  await tid(page, 'confirm-declare').click();
+  await expect(page.locator('.tag', { hasText: 'Winner' }).first()).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   expect(await css(page, 'body', 'backgroundColor')).toBe('rgb(255, 255, 255)');
   expect(await css(page, 'h1', 'color')).toBe('rgb(0, 0, 0)');
+  expect(await css(page, '.tag', 'color')).toBe('rgb(0, 0, 0)');
+  expect(['rgba(0, 0, 0, 0)', 'transparent']).toContain(await css(page, '.tag', 'backgroundColor'));
+  expect(await css(page, '.tally td', 'borderBottomColor')).toBe('rgb(0, 0, 0)');
+  expect(await css(page, '.tally td', 'color')).toBe('rgb(0, 0, 0)');
 });
 
 test('text keeps its contrast', async ({ page, browser }) => {
@@ -466,7 +473,7 @@ test('a copy confirmation slides up and goes', async ({ page, context }) => {
   await expect(page.locator('.snack')).toBeHidden();
 });
 
-test('a slide-up message never follows onto the ballot', async ({ page }) => {
+test('a slide-up message is cleared when you leave the screen', async ({ page }) => {
   await page.goto('/');
   await pickRole(page, 'role-counting');
   await tid(page, 'config-text').fill(fixtureText);
@@ -540,4 +547,26 @@ test('the live region is always rendered, and fills on a success', async ({ page
   await expect(live).toHaveText('');
   await tid(page, 'copy-text').click();
   await expect(live).toHaveText('File text copied.');
+});
+
+test('a pressed Declare Final Result stays a darker green', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  await openCounting(page);
+  for (let booth = 1; booth <= 4; booth++) await addManual(page, await makeResult({ booth, sessionCode: `K7P-42${'QRST'[booth - 1]}` }));
+  await tid(page, 'declare-final').click();
+  const btn = tid(page, 'confirm-declare');
+  const normal = await btn.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await btn.scrollIntoViewIfNeeded();
+  const box = await btn.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const bg = await btn.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).not.toBe('rgb(231, 236, 243)');
+  expect(bg).not.toBe(normal);
+  const [r, g, b] = bg.match(/\d+/g).map(Number);
+  expect(g).toBeGreaterThan(r);
+  expect(g).toBeGreaterThan(b);
+  await page.mouse.up();
+  await ctx.close();
 });

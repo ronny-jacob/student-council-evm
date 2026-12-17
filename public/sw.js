@@ -1,4 +1,4 @@
-const CACHE = 'evm-v4';
+const CACHE = 'evm-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

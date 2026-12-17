@@ -48,7 +48,7 @@ textarea { min-height: 120px; font-family: var(--mono); }
 .btn.danger-text, .tool.danger-text { background: #fff; color: var(--danger); border: 2px solid var(--danger); }
 body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:disabled) { background: #FBE9E9; }
 .btn.flag-accept { border-width: 2px; }
-.btn:active:not(:disabled):not(.big):not(.danger):not(.danger-text), .key:active:not(:disabled), .tool:active:not(:disabled), .candidate:active { background: var(--primary-container); }
+.btn:active:not(:disabled):not(.big):not(.primary):not(.danger):not(.danger-text), .key:active:not(:disabled), .tool:active:not(:disabled), .candidate:active { background: var(--primary-container); }
 .btn:disabled, .key:disabled { opacity: 1; background: var(--disabled-bg); color: var(--disabled-fg); border-color: var(--disabled-line); cursor: not-allowed; }
 :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline: 2px solid transparent; box-shadow: var(--focus); }
 .banner { background: var(--primary); color: #fff; font-weight: 700; padding: 12px; text-align: center; border-radius: 4px; }
@@ -89,6 +89,7 @@ body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:
 /* PIN lock: keys look disabled but still take taps, so digits typed during the wait are kept. The countdown is the big message. */
 /* During the PIN lock digits can still be typed (they survive the countdown); only OK is held back, so only OK looks off. */
 .locked .key-ok { background: var(--disabled-bg); color: var(--disabled-fg); border-color: var(--disabled-line); cursor: not-allowed; }
+.locked .key-ok:active { background: var(--disabled-bg); }
 .error.lock-msg { font-size: 1.5rem; text-align: center; }
 .tally { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tally th, .tally td { border: 0; border-bottom: 1px solid var(--divider); padding: 9px 12px; text-align: left; }
@@ -185,4 +186,7 @@ body.has-snack { padding-bottom: var(--snack-pad, 0); }
   .screen > h1 { background: none; color: #000; border-bottom: 2px solid #000; margin: 0.3em 0; padding: 0; }
   .status-tag { display: none; }
   tr.winner td { background: #fff; color: #000; }
+  .tag { background: none; color: #000; padding: 0; font-size: inherit; font-weight: 700; }
+  .tally th, .tally td { border-bottom: 1px solid #000; color: #000; }
+  .card { border-color: #000; }
 }

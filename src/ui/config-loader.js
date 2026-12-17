@@ -8,7 +8,7 @@ export function configLoader({ onLoaded, onCleared = () => {}, extraSummary = []
     onchange: () => { if (file.files[0]) { text.value = ''; load(); } },
     // Cleared as the picker opens, so choosing the same file again still loads it.
     onclick: () => { file.value = ''; } });
-  const text = h('textarea', { testid: 'config-text', id: 'cfg-text', rows: 3, placeholder: 'Or paste the election file text here, then tap Load election' });
+  const text = h('textarea', { testid: 'config-text', id: 'cfg-text', rows: 3, placeholder: 'Or paste the election file text here, then tap Load Election' });
   const error = h('p', { class: 'error', role: 'alert', testid: 'config-error' });
   const summary = h('div', { class: 'card', testid: 'config-summary' });
 
