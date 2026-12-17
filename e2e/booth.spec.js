@@ -464,3 +464,45 @@ test('casting a vote beeps once, and nothing else beeps', async ({ page }) => {
   await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible();
   expect(await page.evaluate(() => window.__beeps.length)).toBe(1);
 });
+
+// A sound system that starts asleep and takes 300 ms to wake. Each tone started records whether it was awake then.
+async function recordSleepyBeeps(page) {
+  await page.addInitScript(() => {
+    window.__tones = [];
+    class SleepyAudioContext {
+      constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; window.__audio = this; }
+      resume() { return new Promise((ok) => setTimeout(() => { this.state = 'running'; ok(); }, 300)); }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }; }
+      createOscillator() {
+        const osc = { type: '', frequency: { value: 0 }, connect() {}, stop() {} };
+        osc.start = () => window.__tones.push(this.state);
+        return osc;
+      }
+    }
+    window.AudioContext = SleepyAudioContext;
+    window.webkitAudioContext = SleepyAudioContext;
+  });
+}
+
+async function castOne(page) {
+  await tid(page, 'officer-unlock').click();
+  await enterPin(page, '1234');
+  await fillBallot(page);
+  await tid(page, 'cast').click();
+  await expect(tid(page, 'recorded')).toBeVisible();
+}
+
+test('the beep waits for the sound to wake, and wakes it again after the screen was off', async ({ page }) => {
+  await recordSleepyBeeps(page);
+  await setupBooth(page);
+  await castOne(page);
+  await expect.poll(() => page.evaluate(() => window.__tones)).toEqual(['running']);
+
+  // The screen goes off: Safari marks the sound "interrupted", other browsers "suspended".
+  for (const asleep of ['interrupted', 'suspended']) {
+    await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible({ timeout: 10_000 });
+    await page.evaluate((s) => { window.__audio.state = s; }, asleep);
+    await castOne(page);
+  }
+  await expect.poll(() => page.evaluate(() => window.__tones)).toEqual(['running', 'running', 'running']);
+});
