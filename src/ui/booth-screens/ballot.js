@@ -36,7 +36,7 @@ export function ballotScreen(ctx) {
         else { b.step += 1; rerender(); }
       } }, last || b.fromReview ? 'Review' : 'Next'),
     ),
-    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: cancel ballot'),
+    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'),
   );
 }
 
@@ -49,17 +49,17 @@ export function reviewScreen(ctx) {
   const cast = h('button', { class: 'btn big primary', type: 'button', testid: 'cast', disabled: !complete, onclick: () => {
     cast.disabled = true;
     ctx.castBallot();
-  } }, 'Cast my vote');
+  } }, 'Cast My Vote');
   return h('main', { class: 'screen' },
     mockBanner(ctx),
-    h('h1', {}, 'Check your choices'),
+    h('h1', {}, 'Check Your Choices'),
     h('p', {}, 'Tap a row to change it.'),
     h('ul', { class: 'review' }, posts.map((p, i) =>
       h('li', {}, h('button', { class: 'btn row-btn', type: 'button', testid: `review-${p.id}`, onclick: () => {
         b.step = i; b.fromReview = true; go({ name: 'ballot' });
       } }, h('span', {}, `${p.title} → `), h('strong', {}, name(p)))))),
     cast,
-    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: cancel ballot'),
+    h('button', { class: 'btn small', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'),
   );
 }
 
@@ -84,7 +84,7 @@ function tick() {
 
 export function recordedScreen() {
   return h('main', { class: 'screen recorded', testid: 'recorded' },
-    h('h1', {}, 'Your vote has been recorded'),
+    h('h1', {}, 'Your Vote Has Been Recorded'),
     tick(),
     h('p', { class: 'thanks' }, 'Thank you. You may leave the booth.'),
   );

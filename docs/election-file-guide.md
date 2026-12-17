@@ -12,10 +12,10 @@ Create it after nominations close, once the candidate list is final.
 
 ## Step 1: Fill in the form
 
-1. Open the app on any phone, tablet or laptop, tap **I'm running the real election**, then choose **Create election file**.
-2. Type the **Election name** and check the **Number of booths** (4).
-3. The four posts are already there: President, Vice President, General Secretary, Treasurer. Rename, add (**+ Add post**), move or remove posts if needed.
-4. Under each post, tap **+ Add candidate** and type the name exactly as it should appear on the ballot.
+1. Open the app on any phone, tablet or laptop, tap **I'm Running the Real Election**, then choose **Create Election File**.
+2. Type the **Election Name** and check the **Number of Booths** (4).
+3. The four posts are already there: President, Vice President, General Secretary, Treasurer. Rename, add (**+ Add Post**), move or remove posts if needed.
+4. Under each post, tap **+ Add Candidate** and type the name exactly as it should appear on the ballot.
    - To add a photo, tap the **+ Photo** square and pick a photo or take one. The app shrinks it automatically. Tap the photo to change it. Photos are optional.
    - Use **↑** and **↓** to set the ballot order, for example alphabetical.
 5. The box near the bottom lists anything still missing, such as a post with no candidates or a name entered twice. When it says **Ready to save**, the form is complete.
@@ -24,26 +24,26 @@ Your work is kept on the device as you type, so you can close the app and come b
 
 ## Step 2: Check it
 
-1. Tap **Preview ballot**. You see exactly what voters will see, marked "PREVIEW: nothing is recorded". Go through every post and check spelling, order and photos.
+1. Tap **Preview Ballot**. You see exactly what voters will see, marked "PREVIEW: nothing is recorded". Go through every post and check spelling, order and photos.
 2. Ask a second person, ideally with candidates' agents present, to check the names against the official nomination list.
 
 ## Step 3: Save it
 
-1. Tap **Save election file**. The file downloads to the device (for example `student-council-election-2026.json`).
+1. Tap **Save Election File**. The file downloads to the device (for example `student-council-election-2026.json`).
 2. **Write down the Config ID** shown in large letters.
-3. Send the file to each booth device and the counting laptop: use **Share file** (WhatsApp, email and so on, where the phone offers it), or send the downloaded file by email, a shared drive or a USB stick. **Copy file text** is another option: paste the text into each device's setup screen.
+3. Send the file to each booth device and the counting laptop: use **Share File** (WhatsApp, email and so on, where the phone offers it), or send the downloaded file by email, a shared drive or a USB stick. **Copy File Text** is another option: paste the text into each device's setup screen.
 
 ## Step 4: Load it on each device
 
-On each booth device and the counting laptop, tap **I'm running the real election**, choose its role, then pick the file with the file button: it loads at once. (Or paste the copied text into the box and tap **Load election**.) Check that the **Config ID** matches the one you wrote down. If it does not, the device has a different file: load the right one.
+On each booth device and the counting laptop, tap **I'm Running the Real Election**, choose its role, then pick the file with the file button: it loads at once. (Or paste the copied text into the box and tap **Load Election**.) Check that the **Config ID** matches the one you wrote down. If it does not, the device has a different file: load the right one.
 
 ## Changing the file
 
 If a candidate withdraws or a name is wrong:
 
-1. On the device where you created it, choose **Create election file** (or tap **Open a saved election file** on another device and pick the file).
+1. On the device where you created it, choose **Create Election File** (or tap **Open a Saved Election File** on another device and pick the file).
 2. Make the change, preview it, and save again. **Write down the new Config ID**: any change to a name, photo, post or order gives a new one.
-3. On each booth device, **Erase this device** and set it up again with the new file. A sealed booth cannot be erased, so change the file only before polling starts.
+3. On each booth device, **Erase This Device** and set it up again with the new file. A sealed booth cannot be erased, so change the file only before polling starts.
 4. On the counting laptop, load the new file.
 5. Throw away any sheets showing the old Config ID.
 

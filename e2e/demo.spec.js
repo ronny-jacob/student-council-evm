@@ -86,7 +86,7 @@ test('the whole demo: vote, count, declare, then the cheat is caught', async ({ 
   await expect(tid(page, 'demo-exit')).toBeVisible();
   await wholeDemo(page);
   await tid(page, 'demo-guide').click();
-  await expect(page.getByRole('heading', { name: 'How to run the real election' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How to Run the Real Election' })).toBeVisible();
   await expect(tid(page, 'demo-banner')).toBeVisible();
   await tid(page, 'demo-again').click();
   await expect(tid(page, 'demo-narration')).toContainText('Agents write down this session code.');

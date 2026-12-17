@@ -143,7 +143,7 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
       onOk: () => { ui.ballot = { step: 0, selections: {}, fromReview: false }; return go({ name: 'ballot' }); },
     }),
     cancelFlow: () => askPin({
-      ...demoPin, title: 'Cancel this ballot', label: 'Unlock PIN', run: (pin) => service.cancelBallot(pin),
+      ...demoPin, title: 'Cancel This Ballot', label: 'Unlock PIN', run: (pin) => service.cancelBallot(pin),
       onOk: () => { ui.ballot = null; return go(null); },
     }),
     async castBallot() {
@@ -161,7 +161,7 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
       }
     },
     eraseFlow: () => askPin({
-      title: 'Erase this device', label: 'Close PIN', recovery: true, verifyOnly: true, gate: true,
+      title: 'Erase This Device', label: 'Close PIN', recovery: true, verifyOnly: true, gate: true,
       onOk: (pin) => { ui.officerPin = pin; return go({ name: 'erase' }); },
     }),
     async doErase() {
@@ -182,7 +182,7 @@ export async function mountBooth(root, store, { onLeave = () => {}, demo = null 
       leave();
     },
     storedNumbersFlow: () => askPin({
-      title: 'Show stored numbers', label: 'Close PIN', recovery: true, verifyOnly: true, onIntegrityScreen: true,
+      title: 'Show Stored Numbers', label: 'Close PIN', recovery: true, verifyOnly: true, onIntegrityScreen: true,
       onOk: () => go({ name: 'stored-numbers' }),
     }),
     async doClose() {

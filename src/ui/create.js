@@ -30,8 +30,8 @@ export async function mountCreate(root, store, { onLeave }) {
   const problemsBox = h('div', { class: 'card problems', testid: 'problems' });
   const messageBox = h('p', { class: 'notice', role: 'status', testid: 'create-message' });
   const errorBox = h('p', { class: 'error-box', role: 'alert', testid: 'create-error' });
-  const previewBtn = h('button', { class: 'btn', type: 'button', testid: 'preview', onclick: startPreview }, 'Preview ballot');
-  const saveBtn = h('button', { class: 'btn big', type: 'button', testid: 'save', onclick: save }, 'Save election file');
+  const previewBtn = h('button', { class: 'btn', type: 'button', testid: 'preview', onclick: startPreview }, 'Preview Ballot');
+  const saveBtn = h('button', { class: 'btn big', type: 'button', testid: 'save', onclick: save }, 'Save Election File');
 
   function refreshStatus() {
     const problems = draftProblems(draft);
@@ -109,7 +109,7 @@ export async function mountCreate(root, store, { onLeave }) {
           h('button', { class: 'tool danger-text', type: 'button', testid: `cand-remove-${i}-${j}`, 'aria-label': `Remove ${who}`,
             onclick: () => removeCandidate(post, c) }, warnIcon(), 'Remove'),
           c.photo ? h('button', { class: 'tool', type: 'button', testid: `cand-photo-remove-${i}-${j}`, 'aria-label': `Remove photo of ${who}`,
-            onclick: () => { delete c.photo; rerender(); } }, 'Remove photo') : null)));
+            onclick: () => { delete c.photo; rerender(); } }, 'Remove Photo') : null)));
   }
 
   function moveCandidate(post, c, delta, dir) {
@@ -128,7 +128,7 @@ export async function mountCreate(root, store, { onLeave }) {
       ui.focus = `add-candidate-${draft.posts.indexOf(post)}`;
       rerender();
     };
-    if (c.name.trim() || c.photo) askConfirm(`Remove ${c.name.trim() || 'this candidate'} from ${post.title.trim() || 'this post'}?`, 'Remove candidate', go);
+    if (c.name.trim() || c.photo) askConfirm(`Remove ${c.name.trim() || 'this candidate'} from ${post.title.trim() || 'this post'}?`, 'Remove Candidate', go);
     else go();
   }
 
@@ -141,7 +141,7 @@ export async function mountCreate(root, store, { onLeave }) {
         ui.focus = 'add-post';
         rerender();
       };
-      if (post.candidates.length) askConfirm(`Remove the post "${label}" and its ${post.candidates.length} candidate(s)?`, 'Remove post', go);
+      if (post.candidates.length) askConfirm(`Remove the post "${label}" and its ${post.candidates.length} candidate(s)?`, 'Remove Post', go);
       else go();
     };
     return h('section', { class: 'card post', testid: `post-${i}` },
@@ -149,17 +149,17 @@ export async function mountCreate(root, store, { onLeave }) {
       textInput(post.title, { id: `post-title-${i}`, testid: `post-title-${i}`, placeholder: 'For example: President' }, (v) => { post.title = v; }),
       h('div', { class: 'tools' },
         h('button', { class: 'tool', type: 'button', testid: `post-up-${i}`, 'aria-label': `Move ${label} up`, disabled: i === 0,
-          onclick: () => movePost(post, -1, 'up') }, '↑ Move up'),
+          onclick: () => movePost(post, -1, 'up') }, '↑ Move Up'),
         h('button', { class: 'tool', type: 'button', testid: `post-down-${i}`, 'aria-label': `Move ${label} down`, disabled: i === draft.posts.length - 1,
-          onclick: () => movePost(post, 1, 'down') }, '↓ Move down'),
-        h('button', { class: 'tool danger-text', type: 'button', testid: `post-remove-${i}`, 'aria-label': `Remove post ${label}`, onclick: removePost }, warnIcon(), 'Remove post')),
+          onclick: () => movePost(post, 1, 'down') }, '↓ Move Down'),
+        h('button', { class: 'tool danger-text', type: 'button', testid: `post-remove-${i}`, 'aria-label': `Remove post ${label}`, onclick: removePost }, warnIcon(), 'Remove Post')),
       h('p', { class: 'help' }, 'Candidates appear on the ballot in this order.'),
       h('ol', { class: 'cands' }, post.candidates.map((c, j) => candidateRow(post, i, c, j))),
       h('button', { class: 'btn', type: 'button', testid: `add-candidate-${i}`, onclick: () => {
         post.candidates.push({ name: '' });
         ui.focus = `cand-name-${i}-${post.candidates.length - 1}`;
         rerender();
-      } }, '+ Add candidate'));
+      } }, '+ Add Candidate'));
   }
 
   function movePost(post, delta, dir) {
@@ -200,21 +200,21 @@ export async function mountCreate(root, store, { onLeave }) {
   });
 
   function editScreen() {
-    if (ui.confirm) return h('main', { class: 'screen surface create' }, h('h1', {}, 'Create election'), confirmCard());
+    if (ui.confirm) return h('main', { class: 'screen surface create' }, h('h1', {}, 'Create Election'), confirmCard());
     const boothsInput = h('input', {
       type: 'number', id: 'booths', min: 1, max: 20, step: 1, inputmode: 'numeric', value: String(draft.booths), testid: 'booths-input',
       oninput: (e) => { draft.booths = e.target.value === '' ? NaN : Number(e.target.value); changed(); },
     });
     return h('main', { class: 'screen surface create' },
-      h('h1', {}, 'Create election'),
+      h('h1', {}, 'Create Election'),
       h('p', { class: 'help' }, 'Fill this in once candidates are final. Your work is kept on this device as you type.'),
       messageBox,
       errorBox,
       h('section', { class: 'card' },
-        h('label', { for: 'election-name' }, 'Election name'),
+        h('label', { for: 'election-name' }, 'Election Name'),
         textInput(draft.electionName, { id: 'election-name', testid: 'election-name-input', placeholder: 'For example: Student Council Election 2026' },
           (v) => { draft.electionName = v; }),
-        h('label', { for: 'booths' }, 'Number of booths'),
+        h('label', { for: 'booths' }, 'Number of Booths'),
         boothsInput),
       h('h2', {}, 'Posts'),
       h('p', { class: 'help' }, 'Posts appear on the ballot in this order. Voters must choose one candidate for every post.'),
@@ -223,16 +223,16 @@ export async function mountCreate(root, store, { onLeave }) {
         draft.posts.push({ title: '', candidates: [] });
         ui.focus = `post-title-${draft.posts.length - 1}`;
         rerender();
-      } }, '+ Add post'),
+      } }, '+ Add Post'),
       problemsBox,
       previewBtn,
       saveBtn,
       h('h2', {}, 'Other'),
       openInput,
-      h('button', { class: 'btn', type: 'button', testid: 'open-file-btn', onclick: () => openInput.click() }, 'Open a saved election file'),
+      h('button', { class: 'btn', type: 'button', testid: 'open-file-btn', onclick: () => openInput.click() }, 'Open a Saved Election File'),
       h('button', { class: 'btn', type: 'button', testid: 'start-over', onclick: () =>
-        askConfirm('Clear the whole form and start again?', 'Clear form', () => { draft = newDraft(); say(''); rerender(); }) }, 'Start over'),
-      h('button', { class: 'btn small', type: 'button', testid: 'leave-create', onclick: leave }, 'Back to start'),
+        askConfirm('Clear the whole form and start again?', 'Clear Form', () => { draft = newDraft(); say(''); rerender(); }) }, 'Start Over'),
+      h('button', { class: 'btn small', type: 'button', testid: 'leave-create', onclick: leave }, 'Back to Start'),
     );
   }
 
@@ -265,7 +265,7 @@ export async function mountCreate(root, store, { onLeave }) {
     };
     const screen = preview.view === 'review' ? reviewScreen(ctx) : ballotScreen(ctx);
     screen.prepend(h('div', { class: 'banner', role: 'status', testid: 'preview-banner' }, 'PREVIEW: nothing is recorded'));
-    for (const b of screen.querySelectorAll('[data-testid="cancel-ballot"]')) b.textContent = 'Close preview';
+    for (const b of screen.querySelectorAll('[data-testid="cancel-ballot"]')) b.textContent = 'Close Preview';
     return screen;
   }
 
@@ -306,7 +306,7 @@ export async function mountCreate(root, store, { onLeave }) {
     const note = h('p', { class: 'notice', role: 'status', testid: 'saved-note' }, s.note);
     const tooLongToPaste = s.raw.length > 60_000;
     return h('main', { class: 'screen surface create' },
-      h('h1', {}, 'Election file saved'),
+      h('h1', {}, 'Election File Saved'),
       h('p', {}, 'The file ', h('strong', { testid: 'saved-name' }, s.name), ' should now be in this device\'s downloads. If it is not, tap Download again.'),
       h('p', {}, 'Write down this Config ID. Every booth and the counting laptop must show the same code after loading the file:'),
       codePanel({ label: 'Config ID', code: s.id, testid: 'saved-config-id' }),
@@ -318,9 +318,9 @@ export async function mountCreate(root, store, { onLeave }) {
         } catch (err) {
           if (err?.name !== 'AbortError') { s.note = 'Sharing did not work. Use Download again instead.'; render(); }
         }
-      } }, 'Share file') : null,
+      } }, 'Share File') : null,
       canShare ? null : h('p', { class: 'help', testid: 'share-hint' }, 'To send it by WhatsApp, attach the downloaded file as a Document. Do not paste it as a message.'),
-      h('button', { class: 'btn', type: 'button', testid: 'download-again', onclick: download }, 'Download again'),
+      h('button', { class: 'btn', type: 'button', testid: 'download-again', onclick: download }, 'Download Again'),
       tooLongToPaste ? null : h('p', { class: 'help', testid: 'copy-help' }, 'To paste it instead of sending the file, tap Copy file text, then paste it into the box on each device\'s setup screen.'),
       tooLongToPaste ? h('p', { class: 'help', testid: 'copy-hidden' }, 'This file is too long to copy and paste because of its photos. Send the file itself.') : h('button', { class: 'btn', type: 'button', testid: 'copy-text', onclick: async () => {
         try {
@@ -331,8 +331,8 @@ export async function mountCreate(root, store, { onLeave }) {
           s.note = 'Could not copy on this device. Use Download again instead.';
         }
         render();
-      } }, 'Copy file text'),
-      h('button', { class: 'btn', type: 'button', testid: 'back-to-edit', onclick: () => { ui.view = 'edit'; say(''); render(); } }, 'Back to editing'),
+      } }, 'Copy File Text'),
+      h('button', { class: 'btn', type: 'button', testid: 'back-to-edit', onclick: () => { ui.view = 'edit'; say(''); render(); } }, 'Back to Editing'),
     );
   }
 

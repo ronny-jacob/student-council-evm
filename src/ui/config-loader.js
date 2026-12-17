@@ -38,7 +38,7 @@ export function configLoader({ onLoaded, onCleared = () => {}, extraSummary = []
     }
   }
 
-  const button = h('button', { class: 'btn', type: 'button', testid: 'load-config', onclick: load }, 'Load election');
+  const button = h('button', { class: 'btn', type: 'button', testid: 'load-config', onclick: load }, 'Load Election');
   return {
     nodes: [h('label', { for: 'cfg-file' }, 'Choose the election file (it loads at once):'), file, text, button, error, summary],
     showConfig,

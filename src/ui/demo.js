@@ -39,7 +39,7 @@ export async function mountDemo(root, { onLeave }) {
   let busy = false;
   let ended = false;
 
-  const exitBtn = h('button', { class: 'btn small', type: 'button', testid: 'demo-exit', onclick: () => finish(onLeave) }, 'Exit demo');
+  const exitBtn = h('button', { class: 'btn small', type: 'button', testid: 'demo-exit', onclick: () => finish(onLeave) }, 'Exit Demo');
   const text = h('p', { class: 'demo-text', 'aria-live': 'polite' });
   const extra = h('div', { class: 'demo-extra' });
   const actions = h('div', { class: 'demo-actions' });
@@ -156,7 +156,7 @@ export async function mountDemo(root, { onLeave }) {
     unmountCurrent();
     state.step = 'guide';
     setChildren(stage, h('main', { class: 'screen' },
-      h('h1', {}, 'How to run the real election'),
+      h('h1', {}, 'How to Run the Real Election'),
       h('ol', { class: 'steps guide-steps' }, GUIDE_STEPS.map((s) => h('li', {}, s))),
       h('p', {}, 'To begin, go back to the start and tap "I\'m running the real election". The returning officer has the full guide.'),
     ));
@@ -175,46 +175,46 @@ export async function mountDemo(root, { onLeave }) {
   function agentsSheet() {
     if (!engine) return null;
     return h('table', { class: 'tally agents-sheet' },
-      h('caption', {}, "The agents' sheet: the session codes the officer checks against"),
+      h('caption', {}, "The Agents' Sheet: The Session Codes the Officer Checks Against"),
       h('tbody', {}, [1, 2, 3, 4].map((b) => h('tr', {}, h('td', {}, `Booth ${b} unit 1`), h('td', {}, engine.agentCodes[b])))));
   }
 
   function narration() {
-    if (state.error) return { say: SAY.error, buttons: [button('demo-again', 'Try again', restart, 'big')] };
+    if (state.error) return { say: SAY.error, buttons: [button('demo-again', 'Try Again', restart, 'big')] };
     if (state.step === 'booth') {
-      if (state.phase === 'closed') return { say: SAY.closed, buttons: [button('demo-to-counting', 'Go to the counting table', toCounting, 'big')] };
+      if (state.phase === 'closed') return { say: SAY.closed, buttons: [button('demo-to-counting', 'Go to the Counting Table', toCounting, 'big')] };
       if (state.phase === 'voting') return { say: SAY.vote };
       if (state.ballots === 0) return { say: SAY.start };
       return {
         say: SAY.voted,
         buttons: [
-          button('demo-more-voters', 'Add 20 demo voters', moreVoters),
-          button('demo-close-booth', 'Close the booth', closeBooth, 'big'),
+          button('demo-more-voters', 'Add 20 Demo Voters', moreVoters),
+          button('demo-close-booth', 'Close the Booth', closeBooth, 'big'),
         ],
       };
     }
     if (state.step === 'counting') {
       if (!state.booth1In) {
-        return { say: SAY.counting, sheet: true, buttons: [button('demo-handover', "Hand Booth 1's QR to the counting table", handover, 'big')] };
+        return { say: SAY.counting, sheet: true, buttons: [button('demo-handover', "Hand Booth 1's QR to the Counting Table", handover, 'big')] };
       }
       if (!state.final) return { say: SAY.declare, sheet: true };
-      return { say: SAY.cheat, buttons: [button('demo-cheat', [warnIcon(), 'Secretly reset Booth 1 and add 10 votes'], cheat, 'big danger-text')] };
+      return { say: SAY.cheat, buttons: [button('demo-cheat', [warnIcon(), 'Secretly Reset Booth 1 and Add 10 Votes'], cheat, 'big danger-text')] };
     }
     if (state.step === 'cheat') {
       if (busy) return { say: SAY.cheat };
       return {
         say: SAY.caught,
         buttons: [
-          button('demo-guide', 'See how to run the real election', guide, 'big'),
-          button('demo-again', 'Try again', restart),
+          button('demo-guide', 'See How to Run the Real Election', guide, 'big'),
+          button('demo-again', 'Try Again', restart),
         ],
       };
     }
     return {
       say: SAY.guide,
       buttons: [
-        button('demo-again', 'Try again', restart),
-        button('demo-finish', 'Done: back to the start', () => finish(onLeave), 'big'),
+        button('demo-again', 'Try Again', restart),
+        button('demo-finish', 'Done: Back to the Start', () => finish(onLeave), 'big'),
       ],
     };
   }

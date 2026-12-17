@@ -29,8 +29,8 @@ test('a device with a stored role skips the welcome page', async ({ page }) => {
   await page.goto('/');
   await tid(page, 'welcome-real').click();
   await tid(page, 'role-counting').click();
-  await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Counting Station' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Counting Station' })).toBeVisible();
   await expect(tid(page, 'welcome-demo')).toHaveCount(0);
 });

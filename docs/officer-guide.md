@@ -2,7 +2,7 @@
 
 Purpose: how to run a booth on polling day. For: booth volunteers. Read it the day before.
 
-New to the app? Open the link and tap "I want to see how it works" for a 3-minute practice run. It is safe: nothing in it is real.
+New to the app? Open the link and tap "I Want to See How It Works" for a 3-minute practice run. It is safe: nothing in it is real.
 
 ## The rules that matter most
 
@@ -22,28 +22,28 @@ New to the app? Open the link and tap "I want to see how it works" for a 3-minut
 
 ## Setting up a booth device
 
-1. Tap "I'm running the real election", then choose "Booth unit". Choose the election file: it loads at once. Check the Config ID.
+1. Tap "I'm Running the Real Election", then choose "Booth Unit". Choose the election file: it loads at once. Check the Config ID.
 2. Set an unlock PIN and a close PIN. Only the officer knows the close PIN.
 3. The recovery code is shown once only. Write it down, tick the box, seal it in an envelope and hand it to the returning officer.
-4. Do the mock poll in front of the agents. The screen lists the 4 steps: cast a test vote, choose "Show mock tally", then "Reset mock votes", then seal. The zero check is "All counts are zero" and the mock tally showing 0.
-5. Choose "Seal booth and start real poll": enter the booth number and unit number (1 for the main device). If test votes are left, the app asks you to confirm they may be erased.
+4. Do the mock poll in front of the agents. The screen lists the 4 steps: cast a test vote, choose "Show Mock Tally", then "Reset Mock Votes", then seal. The zero check is "All counts are zero" and the mock tally showing 0.
+5. Choose "Seal Booth and Start Real Poll": enter the booth number and unit number (1 for the main device). If test votes are left, the app asks you to confirm they may be erased.
 6. **Note the session code shown at sealing** (in the big box on screen). Agents write it down too. It is needed at counting. Ballots cast must show 0.
 
 ## During polling
 
 1. Place the device so the voter's screen is private but you can reach it. Keep it on charge.
-2. If a voter saw the unlock PIN, choose "Officer menu" (close PIN), then "Change unlock PIN".
+2. If a voter saw the unlock PIN, choose "Officer Menu" (close PIN), then "Change Unlock PIN".
 3. After the 3rd wrong PIN the screen warns how many tries are left. Five wrong PINs lock the device for 30 seconds, even after a reload; the screen counts down.
-4. If the close PIN is lost, ask the returning officer to open the envelope in front of agents. Choose "Use recovery code".
-5. If a voter walks away, choose "Officer: cancel ballot" and enter the unlock PIN. Nothing is recorded.
+4. If the close PIN is lost, ask the returning officer to open the envelope in front of agents. Choose "Use Recovery Code".
+5. If a voter walks away, choose "Officer: Cancel Ballot" and enter the unlock PIN. Nothing is recorded.
 6. If the screen says **"Your vote could not be recorded"**, the vote was not counted. Call the returning officer before the voter tries again.
-7. If a device shows the welcome page ("I want to see how it works"), the role screen or the setup screen unexpectedly, **stop**: it has been reset. Call the returning officer.
+7. If a device shows the welcome page ("I Want to See How It Works"), the role screen or the setup screen unexpectedly, **stop**: it has been reset. Call the returning officer.
 
 ## If the screen turns red (integrity error)
 
 The red screen says "Stored counts are inconsistent. Do not continue. Call the returning officer." The device will not close and cannot be erased from the app. Stop and call the returning officer.
 
-1. In front of agents, the returning officer chooses "Officer: show stored numbers (INVALID)" and enters the close PIN (or uses the recovery code). Agents photograph them. They are not a valid result.
+1. In front of agents, the returning officer chooses "Officer: Show Stored Numbers (INVALID)" and enters the close PIN (or uses the recovery code). Agents photograph them. They are not a valid result.
 2. Then the returning officer clears the app's site data (what the browser stores for this address):
    - **Chrome on Android:** Chrome menu (three dots), Settings, Site settings, All sites. Find the app's address, tap "Delete & reset" and confirm.
    - **Safari on iPad:** Settings, Apps, Safari, Advanced, Website Data. Find the app's address, swipe it left and tap Delete. 
@@ -59,12 +59,12 @@ The red screen says "Stored counts are inconsistent. Do not continue. Call the r
 
 ## Closing
 
-1. Choose "Officer menu", enter the close PIN, choose "Close poll", then "Confirm".
-2. The "Poll closed" screen appears. **Agents photograph it**, including the session code and Config ID.
+1. Choose "Officer Menu", enter the close PIN, choose "Close Poll", then "Confirm".
+2. The "Poll Closed" screen appears. **Agents photograph it**, including the session code and Config ID.
 3. Take every device to the counting laptop. A unit that never arrives is marked lost there, in front of agents.
 
 ## Reset after the dry run
 
-- **Booth:** on the closed (or mock poll) screen, choose "Erase this device", enter the close PIN or recovery code, and type ERASE. It returns to the welcome page (tap "I'm running the real election" to reach the role screen again). A sealed booth cannot be erased: close it first.
-- **Counting laptop:** choose "Start a new count" and confirm. This keeps the election file.
-- A device not set up, or a counting laptop with nothing counted, can choose "Change role", which returns to the welcome page.
+- **Booth:** on the closed (or mock poll) screen, choose "Erase This Device", enter the close PIN or recovery code, and type ERASE. It returns to the welcome page (tap "I'm Running the Real Election" to reach the role screen again). A sealed booth cannot be erased: close it first.
+- **Counting laptop:** choose "Start a New Count" and confirm. This keeps the election file.
+- A device not set up, or a counting laptop with nothing counted, can choose "Change Role", which returns to the welcome page.

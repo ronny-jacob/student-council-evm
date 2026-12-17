@@ -59,7 +59,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   const finalTag = statusTag('Final · Declared');
   finalTag.hidden = true;
   const finalNotice = h('p', { class: 'notice no-print', hidden: true }, 'Final result declared. Print it and have it signed.');
-  const addToggle = h('button', { class: 'btn no-print', type: 'button', testid: 'add-another', hidden: true, onclick: () => { addOpen = true; layout(); } }, 'Add another booth result');
+  const addToggle = h('button', { class: 'btn no-print', type: 'button', testid: 'add-another', hidden: true, onclick: () => { addOpen = true; layout(); } }, 'Add Another Booth Result');
   let addOpen = false; // once declared, the add form stays folded away until the officer asks for it
   let isFinal = false;
   let loaderBox; // set once the loader exists, below
@@ -73,7 +73,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     setChildren(printHeader,
       demo ? h('p', { class: 'tie', testid: 'print-demo-mark' }, 'DEMO – not a real vote') : null,
       final ? null : h('p', { class: 'tie' }, 'PROVISIONAL: not the official result. Do not sign.'),
-      h('h1', {}, `Election results: ${ui.config.electionName}`),
+      h('h1', {}, `Election Results: ${ui.config.electionName}`),
       h('p', {}, `Config ID: ${ui.id}`),
       h('p', {}, `Printed on: ${new Date().toLocaleDateString()}`),
     );
@@ -101,8 +101,8 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
   function renderControls() {
     const empty = !ui.tally || (ui.tally.entries.length === 0 && (ui.tally.lostUnits ?? []).length === 0);
     setChildren(controls, 
-      ui.tally && !demo ? h('button', { class: 'btn danger-text', type: 'button', testid: 'new-count', onclick: askNewCount }, warnIcon(), 'Start a new count') : null,
-      empty && !demo ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change role') : null,
+      ui.tally && !demo ? h('button', { class: 'btn danger-text', type: 'button', testid: 'new-count', onclick: askNewCount }, warnIcon(), 'Start a New Count') : null,
+      empty && !demo ? h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: changeRole }, 'Change Role') : null,
     );
   }
 
@@ -124,7 +124,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         ui.pending = null;
         ok('New count started. The election file is still loaded.');
         refresh();
-      } }, 'Clear and start again'),
+      } }, 'Clear and Start Again'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-new-count', onclick: () => say('Nothing was cleared.') }, 'Cancel'));
   }
 
@@ -140,7 +140,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
             loader.showConfig(config, id);
             await applyConfig(config, id, raw);
             ok('Election replaced. Tally cleared.');
-          } }, warnIcon(), 'Clear and load'),
+          } }, warnIcon(), 'Clear and Load'),
           h('button', { class: 'btn small', type: 'button', testid: 'cancel-replace-config', onclick: () => { loaderBox.hidden = true; say('Kept the current election and results.'); } }, 'Cancel'));
         return;
       }
@@ -229,7 +229,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     loaderBox.hidden = true;
     setChildren(loadedBar,
       h('p', {}, 'Election: ', h('strong', {}, ui.config.electionName), ' · Config ID: ', h('strong', { testid: 'loaded-config-id' }, ui.id)),
-      demo ? null : h('button', { class: 'btn small', type: 'button', testid: 'change-election', onclick: () => { loaderBox.hidden = false; } }, 'Change election file'));
+      demo ? null : h('button', { class: 'btn small', type: 'button', testid: 'change-election', onclick: () => { loaderBox.hidden = false; } }, 'Change Election File'));
     loadedBar.hidden = false;
     form.root.classList.add('no-print');
     workArea.hidden = false;
@@ -244,7 +244,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
     addToggle.hidden = !(isFinal && !addOpen);
     finalNotice.hidden = !isFinal;
     finalTag.hidden = !isFinal;
-    const booths = [h('h2', {}, 'Booths added'), listBox];
+    const booths = [h('h2', {}, 'Booths Added'), listBox];
     if (isFinal) {
       setChildren(workArea, printHeader, finalNotice, message, resultsBox, addToggle, form.root, flags, missingBox, ...booths, signatures);
     } else {
@@ -286,7 +286,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         flagged
           ? h('p', {}, 'Resolve its flag above first.')
           : h('button', { class: 'btn', type: 'button', testid: `mark-lost-${booth}-${unit}`, onclick: () => askMarkLost(booth, unit) },
-            'Mark unit lost (in front of agents)'));
+            'Mark Unit Lost (in Front of Agents)'));
     }));
     demo?.onChange?.({ final: res.final, complete: res.complete, booths: tally.entries.map((e) => e.booth) });
   }
@@ -308,7 +308,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         if (!(await save(next))) return;
         say(''); // the persistent notice above the result says it
         refresh();
-      } }, 'Declare final result'),
+      } }, 'Declare Final Result'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-declare', onclick: () => say('Not declared. The result stays provisional.') }, 'Cancel'));
   }
 
@@ -325,7 +325,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
         if (!(await save(next))) return;
         ok(`Booth ${booth} unit ${unit} marked lost.`);
         refresh();
-      } }, warnIcon(), 'Mark lost'),
+      } }, warnIcon(), 'Mark Lost'),
       h('button', { class: 'btn small', type: 'button', testid: 'cancel-mark-lost', onclick: () => say('Not marked.') }, 'Cancel'));
   }
 
@@ -356,7 +356,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       }
       refresh();
       warn(`Booth ${result.booth} already has a unit. Add this as an extra unit?`,
-        h('button', { class: 'btn', type: 'button', testid: 'confirm-extra', onclick: () => submit(ui.pending.result, ui.pending.expectedSessionCode, true) }, 'Add as extra unit'),
+        h('button', { class: 'btn', type: 'button', testid: 'confirm-extra', onclick: () => submit(ui.pending.result, ui.pending.expectedSessionCode, true) }, 'Add as Extra Unit'),
         h('button', { class: 'btn small', type: 'button', testid: 'cancel-extra', onclick: () => { ui.pending = null; say('Not added.'); refresh(); } }, 'Cancel'));
       return;
     }
@@ -435,7 +435,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
 
   setChildren(root, 
     h('main', { class: 'screen surface counting' },
-      h('h1', { class: 'no-print' }, 'Counting station'),
+      h('h1', { class: 'no-print' }, 'Counting Station'),
       finalTag,
       loadedBar,
       loaderBox,

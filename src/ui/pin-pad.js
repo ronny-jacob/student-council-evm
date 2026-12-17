@@ -42,8 +42,8 @@ export function pinPad({ label, onSubmit, allowRecovery = false, initial = '', l
     onclick: () => { const v = recoveryInput.value; recoveryInput.value = ''; recoverySubmit.disabled = true; onSubmit(v); },
   }, 'OK');
   const recoveryBox = h('div', { class: 'recovery-box', hidden: true },
-    h('p', { class: 'pin-label' }, 'Recovery code'), recoveryInput, recoverySubmit,
-    h('button', { class: 'btn small', type: 'button', testid: 'use-pin', onclick: () => toggle(false) }, 'Use PIN instead'));
+    h('p', { class: 'pin-label' }, 'Recovery Code'), recoveryInput, recoverySubmit,
+    h('button', { class: 'btn small', type: 'button', testid: 'use-pin', onclick: () => toggle(false) }, 'Use PIN Instead'));
   const pinBox = h('div', { class: 'pin-box' });
   function toggle(recovery) {
     pinBox.hidden = recovery;
@@ -66,7 +66,7 @@ export function pinPad({ label, onSubmit, allowRecovery = false, initial = '', l
     ),
     // Native append() would print a null child as the text "null", so add the button only when wanted.
     ...(allowRecovery
-      ? [h('button', { class: 'btn small', type: 'button', testid: 'use-recovery', onclick: () => toggle(true) }, 'Use recovery code')]
+      ? [h('button', { class: 'btn small', type: 'button', testid: 'use-recovery', onclick: () => toggle(true) }, 'Use Recovery Code')]
       : []),
   );
   return h('div', { class: locked ? 'pin-pad locked' : 'pin-pad' }, pinBox, allowRecovery ? recoveryBox : null);

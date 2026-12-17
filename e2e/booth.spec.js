@@ -229,7 +229,7 @@ test('erase from the mock poll returns to the role screen', async ({ page }) => 
   await page.reload();
   await expect(tid(page, 'welcome-real')).toBeVisible();
   await pickRole(page, 'role-counting');
-  await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Counting Station' })).toBeVisible();
 });
 
 test('after the dry run a closed booth can be erased and set up fresh', async ({ page }) => {
@@ -255,7 +255,7 @@ test('after the dry run a closed booth can be erased and set up fresh', async ({
   await tid(page, 'erase-confirm').click();
   await expect(tid(page, 'welcome-real')).toBeVisible();
   await pickRole(page, 'role-booth');
-  await expect(page.getByRole('heading', { name: 'Booth setup' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Booth Setup' })).toBeVisible();
   await tid(page, 'config-text').fill(fixture);
   await tid(page, 'load-config').click();
   await tid(page, 'unlock-pin').fill('2222');
@@ -273,7 +273,7 @@ test('a booth that is not set up can change role', async ({ page }) => {
   await pickRole(page, 'role-booth');
   await tid(page, 'change-role').click();
   await pickRole(page, 'role-counting');
-  await expect(page.getByRole('heading', { name: 'Counting station' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Counting Station' })).toBeVisible();
 });
 
 test('PIN lockout survives a reload', async ({ page }) => {

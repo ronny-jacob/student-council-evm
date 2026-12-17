@@ -5,7 +5,7 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 ## Before the run
 
 - [ ] Write a tally sheet in advance: for each booth, the votes each candidate will get (for example 10 votes per booth).
-- [ ] Create the election file in the app ("Create election file"), preview the ballot, save it and note its Config ID. Send it to every device.
+- [ ] Create the election file in the app ("Create Election File"), preview the ballot, save it and note its Config ID. Send it to every device.
 - [ ] Install the app on all 4 devices and the laptop from the hosted address, while online.
 - [ ] Open the app twice on each device, then switch on airplane mode for the whole run.
 - [ ] Lock each device (Guided Access, App pinning or kiosk).
@@ -39,10 +39,10 @@ Run this with 4 real booth devices and the counting laptop, a few days before th
 
 ## After: reset every device
 
-- [ ] Each booth (all closed): "Erase this device", close PIN or recovery code, type ERASE. It returns to the welcome page.
+- [ ] Each booth (all closed): "Erase This Device", close PIN or recovery code, type ERASE. It returns to the welcome page.
 - [ ] The spare (still in mock poll, or closed): erase it the same way.
-- [ ] Counting laptop: "Start a new count" and confirm. Booths added shows "No results added yet" and the election file stays loaded.
-- [ ] Check each booth shows the welcome page; tap "I'm running the real election", choose "Booth unit" and confirm the setup screen appears. Set up fresh for polling day (new PINs, new recovery envelopes).
+- [ ] Counting laptop: "Start a New Count" and confirm. Booths Added shows "No results added yet" and the election file stays loaded.
+- [ ] Check each booth shows the welcome page; tap "I'm Running the Real Election", choose "Booth Unit" and confirm the setup screen appears. Set up fresh for polling day (new PINs, new recovery envelopes).
 - [ ] If any device showed the red integrity screen: after the INVALID numbers were photographed, clear the app's site data in the browser settings (steps in the officer guide) and set the device up again, online, from scratch.
 - [ ] Destroy the dry-run recovery code envelopes.
 - [ ] Note any problems and fix them before the real day.

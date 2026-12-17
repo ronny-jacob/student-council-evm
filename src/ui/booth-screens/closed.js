@@ -24,20 +24,20 @@ export function closedScreen(ctx, result) {
     `Checksum: ${result.checksum}`,
   ];
   return h('main', { class: 'screen' },
-    h('h1', {}, `Poll closed · Booth ${result.booth} · Unit ${result.unit}`),
+    h('h1', {}, `Poll Closed · Booth ${result.booth} · Unit ${result.unit}`),
     statusTag('Poll Closed'),
     h('p', { class: 'notice' }, 'Poll closed. This cannot be reopened.'),
-    codePanel({ label: 'Session code (agents: check it matches your sheet)', code: result.sessionCode, testid: 'session-code' }),
+    codePanel({ label: 'Session Code (agents: check it matches your sheet)', code: result.sessionCode, testid: 'session-code' }),
     h('p', {}, 'Ballots cast: ', h('strong', { testid: 'ballots-cast' }, String(result.ballotsCast))),
     h('p', {}, 'Config ID: ', h('strong', { testid: 'closed-config-id' }, result.configId)),
-    h('h2', {}, 'For the counting table: scan this QR code'),
+    h('h2', {}, 'For the Counting Table: Scan This QR Code'),
     canvas,
     qrFailed,
     h('h2', {}, 'Totals (agents: photograph this)'),
     tallyTable(config, result.counts),
-    h('h2', {}, 'If the QR code cannot be scanned, type these numbers'),
+    h('h2', {}, 'If the QR Code Cannot Be Scanned, Type These Numbers'),
     h('pre', { class: 'manual', testid: 'manual-numbers' }, lines.join('\n')),
-    h('button', { class: 'btn danger-text', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase this device'),
+    h('button', { class: 'btn danger-text', type: 'button', testid: 'erase-device', onclick: ctx.eraseFlow }, warnIcon(), 'Erase This Device'),
   );
 }
 
@@ -45,7 +45,7 @@ export function integrityScreen(ctx) {
   return h('main', { class: 'screen fatal', role: 'alert', testid: 'integrity-error' },
     h('h1', {}, 'Stored counts are inconsistent. Do not continue. Call the returning officer.'),
     h('button', { class: 'btn small', type: 'button', testid: 'show-stored-numbers', onclick: ctx.storedNumbersFlow },
-      'Officer: show stored numbers (INVALID)'),
+      'Officer: Show Stored Numbers (INVALID)'),
   );
 }
 

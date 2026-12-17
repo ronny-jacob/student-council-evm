@@ -34,7 +34,7 @@ export function resultsView(res, anyCounted, onPrint = () => window.print(), onD
       ? h('div', { class: 'card declare no-print', testid: 'declare-card' },
         h('p', {}, h('strong', {}, 'Every result that has arrived is counted.')),
         h('p', {}, 'Before declaring the result, check the agents\' sheets: has every device been added, including any spare device used at a booth?'),
-        h('button', { class: 'btn big primary', type: 'button', testid: 'declare-final', onclick: onDeclare }, 'Yes, every device is added: declare the final result'))
+        h('button', { class: 'btn big primary', type: 'button', testid: 'declare-final', onclick: onDeclare }, 'Yes, Every Device is Added: Declare the Final Result'))
       : null,
     res.posts.map((post) => {
       const names = post.rows.filter((r) => post.winners.includes(r.candidateId)).map((r) => r.name);
@@ -56,6 +56,6 @@ export function resultsView(res, anyCounted, onPrint = () => window.print(), onD
         ),
       );
     }),
-    res.final ? h('button', { class: 'btn big no-print', type: 'button', testid: 'print', onclick: onPrint }, 'Print results') : null,
+    res.final ? h('button', { class: 'btn big no-print', type: 'button', testid: 'print', onclick: onPrint }, 'Print Results') : null,
   );
 }

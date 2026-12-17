@@ -22,7 +22,7 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
   ]);
 
   const video = h('video', { class: 'qr', playsinline: true, muted: true, testid: 'scan-video' });
-  const stopBtn = h('button', { class: 'btn small', type: 'button', testid: 'stop-scan', onclick: () => stopScan() }, 'Stop camera');
+  const stopBtn = h('button', { class: 'btn small', type: 'button', testid: 'stop-scan', onclick: () => stopScan() }, 'Stop Camera');
   const scanBox = h('div', { class: 'scan-box', hidden: true },
     h('p', { class: 'help' }, 'Hold the booth phone\'s QR code up to this laptop\'s camera.'), video, stopBtn);
   const manualBox = h('div', { hidden: true, testid: 'manual-form', class: 'manual-form' },
@@ -32,10 +32,10 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
     h('p', {}, 'Config ID loaded on this laptop: ', h('strong', { testid: 'manual-config-id' }, configId),
       '. The booth screen must show the same Config ID.'),
     h('label', {}, 'Session', manualSession),
-    h('label', {}, 'Ballots cast', ballots),
+    h('label', {}, 'Ballots Cast', ballots),
     countRows,
     h('label', {}, 'Checksum', checksum),
-    h('button', { class: 'btn big', type: 'button', testid: 'manual-submit', onclick: submitManual }, 'Add this result'),
+    h('button', { class: 'btn big', type: 'button', testid: 'manual-submit', onclick: submitManual }, 'Add This Result'),
   );
 
   let stop = null;
@@ -90,16 +90,16 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
   }
 
   const root = h('section', { class: 'card add-result' },
-    h('h2', {}, 'Add a booth result'),
+    h('h2', {}, 'Add a Booth Result'),
     h('ol', { class: 'steps' },
       h('li', {}, 'On the booth phone, read its booth and unit number.'),
       h('li', {}, 'Find that row on the agents\' sheet and type its session code below.'),
       camera ? h('li', {}, 'Tap Scan QR and hold the booth phone up to the camera.') : null),
-    h('label', { for: 'expected-session' }, 'Session code from the agents\' sheet'),
+    h('label', { for: 'expected-session' }, 'Session Code From the Agents\' Sheet'),
     expected,
     h('div', { class: 'row' },
       camera ? h('button', { class: 'btn big', type: 'button', testid: 'scan', onclick: startScan }, 'Scan QR') : null,
-      h('button', { class: 'btn', type: 'button', testid: 'manual', onclick: showManual }, 'Type numbers instead'),
+      h('button', { class: 'btn', type: 'button', testid: 'manual', onclick: showManual }, 'Type Numbers Instead'),
     ),
     scanBox,
     manualBox,

@@ -10,7 +10,7 @@ const FIXTURE = fileURLToPath(new URL('../fixtures/sample-election.json', import
 async function openCreate(page) {
   await page.goto('/');
   await pickRole(page, 'role-create');
-  await expect(page.getByRole('heading', { name: 'Create election' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create Election' })).toBeVisible();
 }
 
 async function addCandidate(page, post, name) {
@@ -51,7 +51,7 @@ test('create an election with a photo, preview it, save it, and a booth loads it
     await tid(page, `candidate-p${i}c1`).click();
     await tid(page, 'next').click();
   }
-  await expect(page.getByRole('heading', { name: 'Check your choices' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check Your Choices' })).toBeVisible();
   await tid(page, 'cast').click();
   await expect(tid(page, 'create-message')).toHaveText('Preview finished. Nothing was recorded.');
 
@@ -214,7 +214,7 @@ test('Close preview works from the review screen', async ({ page }) => {
     await tid(page, `candidate-p${i}c2`).click();
     await tid(page, 'next').click();
   }
-  await expect(page.getByRole('heading', { name: 'Check your choices' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check Your Choices' })).toBeVisible();
   await expect(tid(page, 'preview-banner')).toBeVisible();
   await tid(page, 'cancel-ballot').click();
   await expect(tid(page, 'election-name-input')).toHaveValue('Council Vote 2026');

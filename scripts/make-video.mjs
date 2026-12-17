@@ -118,9 +118,9 @@ const makerCtx = await browser.newContext({ viewport: { width: 560, height: 860 
 const maker = await makerCtx.newPage();
 await maker.goto(BASE);
 part = 'Part 0 · Creating the election file';
-await shot(maker, "New here? Tap 'I want to see how it works' for a 3-minute demo.", { highlight: maker.getByTestId('welcome-demo'), secs: 6 });
+await shot(maker, "New here? Tap 'I Want to See How It Works' for a 3-minute demo.", { highlight: maker.getByTestId('welcome-demo'), secs: 6 });
 await maker.getByTestId('welcome-real').click();
-await shot(maker, 'For the real election, tap I\'m running the real election. After nominations close, the returning officer opens the app and chooses Create election file.', { highlight: maker.getByTestId('role-create'), who: 'Returning officer' });
+await shot(maker, 'For the real election, tap I\'m Running the Real Election. After nominations close, the returning officer opens the app and chooses Create Election File.', { highlight: maker.getByTestId('role-create'), who: 'Returning officer' });
 await maker.getByTestId('role-create').click();
 await maker.getByTestId('election-name-input').fill('Student Council Election 2026');
 await shot(maker, 'Type the election name. The four posts are already filled in; they can be renamed, moved or removed.', { highlight: maker.getByTestId('election-name-input') });
@@ -133,7 +133,7 @@ for (let i = 0; i < 4; i++) {
 }
 await shot(maker, 'This box lists anything still missing. When it says Ready to save, the form is complete.', { highlight: maker.getByTestId('problems') });
 await maker.getByTestId('preview').click();
-await shot(maker, 'Preview ballot shows exactly what voters will see. Nothing is recorded. Check every name.', { highlight: maker.getByTestId('preview-banner') });
+await shot(maker, 'Preview Ballot shows exactly what voters will see. Nothing is recorded. Check every name.', { highlight: maker.getByTestId('preview-banner') });
 await maker.getByTestId('cancel-ballot').click();
 const dl = maker.waitForEvent('download');
 await maker.getByTestId('save').click();
@@ -200,7 +200,7 @@ await tid(booth, 'candidate-p1c1').click();
 await shot(booth, 'Tap a candidate, then Next.', { highlight: tid(booth, 'candidate-p1c1'), who: 'Voter' });
 await tid(booth, 'next').click();
 for (const post of POSTS.slice(1)) { await tid(booth, `candidate-${post}c1`).click(); await tid(booth, 'next').click(); }
-await shot(booth, 'The review screen shows all four choices. Tap a row to change it. Then tap Cast my vote.', { highlight: tid(booth, 'cast'), who: 'Voter' });
+await shot(booth, 'The review screen shows all four choices. Tap a row to change it. Then tap Cast My Vote.', { highlight: tid(booth, 'cast'), who: 'Voter' });
 await tid(booth, 'cast').click();
 await shot(booth, '"Your vote has been recorded." The voter leaves the booth.', { highlight: tid(booth, 'recorded'), who: 'Voter' });
 await booth.clock.runFor(3100);
@@ -221,7 +221,7 @@ await shot(booth, 'Polling continues the same way until closing time.', { highli
 part = 'Part 5 · Closing the booth';
 await tid(booth, 'officer-menu').click();
 await pin(booth, CLOSE);
-await shot(booth, 'At closing time the officer opens the Officer menu with the close PIN and taps Close poll.', { highlight: tid(booth, 'close-poll'), who: 'Booth officer' });
+await shot(booth, 'At closing time the officer opens the Officer Menu with the close PIN and taps Close Poll.', { highlight: tid(booth, 'close-poll'), who: 'Booth officer' });
 await tid(booth, 'close-poll').click();
 await shot(booth, 'Confirm. A closed poll can never be reopened.', { highlight: tid(booth, 'confirm-close') });
 await tid(booth, 'confirm-close').click();
@@ -293,7 +293,7 @@ await shot(lap, 'Signature lines are at the bottom of the printed page.', { high
 await card(`<div class="part">Recap</div>
   <ol><li>Set up each booth, then run a mock poll and reset it to zero in front of agents.</li>
   <li>Seal the booth. Agents write down the session code.</li>
-  <li>Unlock once per voter. One choice per post, then Cast my vote.</li>
+  <li>Unlock once per voter. One choice per post, then Cast My Vote.</li>
   <li>Close the poll. Agents check the code and photograph the totals.</li>
   <li>Scan every booth on the counting laptop. Print, sign, done.</li></ol>`, 14);
 await card(`<div class="part">Before polling day</div><h1>Rehearse it once</h1>

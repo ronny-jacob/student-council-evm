@@ -10,9 +10,9 @@ export function setupScreen(ctx) {
   const unlockPin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, testid: 'unlock-pin', id: 'unlock-pin' });
   const closePin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 6, testid: 'close-pin', id: 'close-pin' });
   const pinError = h('p', { class: 'error', role: 'alert', testid: 'setup-error' });
-  const doSetup = h('button', { class: 'btn big', type: 'button', testid: 'do-setup', onclick: submit }, 'Set up this booth');
+  const doSetup = h('button', { class: 'btn big', type: 'button', testid: 'do-setup', onclick: submit }, 'Set Up This Booth');
   const pinSection = h('section', { hidden: true },
-    h('h2', {}, 'Choose two PINs (4 to 6 digits)'),
+    h('h2', {}, 'Choose Two PINs (4 to 6 Digits)'),
     h('label', { for: 'unlock-pin' }, 'Unlock PIN (volunteers use this for each voter)'), unlockPin,
     h('label', { for: 'close-pin' }, 'Close PIN (officer only; must be different)'), closePin,
     pinError, doSetup,
@@ -45,9 +45,9 @@ export function setupScreen(ctx) {
   }
 
   return h('main', { class: 'screen' },
-    h('h1', {}, 'Booth setup'),
+    h('h1', {}, 'Booth Setup'),
     ...loader.nodes, pinSection,
-    h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: ctx.changeRole }, 'Change role'),
+    h('button', { class: 'btn small', type: 'button', testid: 'change-role', onclick: ctx.changeRole }, 'Change Role'),
   );
 }
 
@@ -55,8 +55,8 @@ export function recoveryScreen(ctx, code) {
   const done = h('button', { class: 'btn big', type: 'button', testid: 'recovery-done', disabled: true, onclick: () => ctx.go(null) }, 'Continue');
   const ack = h('input', { type: 'checkbox', id: 'recovery-ack', testid: 'recovery-ack', onchange: () => { done.disabled = !ack.checked; } });
   return h('main', { class: 'screen' },
-    h('h1', {}, 'Recovery code'),
-    codePanel({ label: 'Recovery code', code, testid: 'recovery-code' }),
+    h('h1', {}, 'Recovery Code'),
+    codePanel({ label: 'Recovery Code', code, testid: 'recovery-code' }),
     h('p', {}, 'Write this on a slip and seal it in an envelope for the returning officer. It will not be shown again.'),
     h('label', { class: 'check', for: 'recovery-ack' }, ack, 'I have written the recovery code down'),
     done,

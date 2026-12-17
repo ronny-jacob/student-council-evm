@@ -2,7 +2,7 @@
 
 An offline, EVM-style voting app for a student council election. Plain JavaScript (ES modules), built with Vite into a single `index.html`. It installs from a static https host and then runs with no network.
 
-The first screen has a welcome page. **I want to see how it works** runs a 3-minute hands-on demo on the real screens (own database `evm-demo`; it never touches a real election). **I'm running the real election** goes on to the role screen.
+The first screen has a welcome page. **I Want to See How It Works** runs a 3-minute hands-on demo on the real screens (own database `evm-demo`; it never touches a real election). **I'm Running the Real Election** goes on to the role screen.
 
 ## Develop
 
@@ -17,7 +17,7 @@ npm run simulate  # whole election day, 300 voters, checked against every vote (
 
 ## Election file
 
-Most people should create the file in the app ("Create election file" on the first screen); see `docs/election-file-guide.md`. The format below is for technical readers.
+Most people should create the file in the app ("Create Election File" on the first screen); see `docs/election-file-guide.md`. The format below is for technical readers.
 
 Every device loads the same election file (JSON). Its Config ID (a hash of the file) is shown on every device and must match. See `fixtures/sample-election.json`.
 

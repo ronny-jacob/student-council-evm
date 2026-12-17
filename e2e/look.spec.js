@@ -423,7 +423,7 @@ test('the booth header carries its status', async ({ page }) => {
   await tid(page, 'close-poll').click();
   await tid(page, 'confirm-close').click();
   await expect(tag).toHaveText('Poll Closed');
-  await expect(page.locator('h1').first()).toHaveAccessibleName(/^Poll closed · Booth 1 · Unit 1$/);
+  await expect(page.locator('h1').first()).toHaveAccessibleName(/^Poll Closed · Booth 1 · Unit 1$/);
 });
 
 test('a pressed outlined danger button turns light red, not navy-tint', async ({ page }) => {
