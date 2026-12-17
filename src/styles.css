@@ -73,10 +73,10 @@ body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:
 .ballot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ballot-top > p { margin: 0; }
 .btn.officer-cancel { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
-.cards { --row: 64px; display: flex; flex-direction: column; gap: 12px; }
-/* the ballot reserves --rows rows (set per election), so Back and Next below it stay put from post to post */
-.cards[style*="--rows"] { min-height: calc(var(--rows) * var(--row) + (var(--rows) - 1) * 12px); }
-.cards.has-photos { --row: 88px; }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+/* both ballot screens reserve --rows rows (set per election), so Back, Next and Cast My Vote below stay put */
+.reserve { --row: 64px; min-height: calc(var(--rows) * var(--row) + (var(--rows) - 1) * 12px); }
+.reserve.has-photos { --row: 88px; }
 .cards.has-photos .candidate { min-height: var(--row); }
 .candidate { min-height: 64px; justify-content: flex-start; gap: 12px; text-align: left; font-size: 1.1rem; padding: 15px 14px; border: 1px solid var(--outline); color: var(--fg); }
 .candidate[aria-checked="true"] { background: var(--primary-container); border: 2px solid var(--primary); padding: 14px 13px; }

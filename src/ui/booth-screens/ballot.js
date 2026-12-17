@@ -7,6 +7,14 @@ function topLine(ctx, note) {
     h('button', { class: 'btn small officer-cancel', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'));
 }
 
+// Both ballot screens reserve the same space for their list: X + 1 rows, X = the most names on any post (a photo
+// anywhere makes every row the photo height). So Back and Next, and later Cast My Vote, sit in one place throughout.
+function reserved(posts) {
+  const rows = Math.max(...posts.map((p) => p.candidates.length)) + 1;
+  const photos = posts.some((p) => p.candidates.some((c) => c.photo));
+  return { class: photos ? 'reserve has-photos' : 'reserve', style: `--rows: ${rows}` };
+}
+
 function mockBanner(ctx) {
   return ctx.service.state.phase === 'mock' ? h('div', { class: 'banner', role: 'status' }, 'MOCK POLL: test votes only') : null;
 }
@@ -30,17 +38,12 @@ export function ballotScreen(ctx) {
       h('span', { class: 'cname' }, c.name),
     ));
 
-  // Back and Next sit just below row X + 1 on every post (X = the most names on any post), so they stay in one place
-  // and always have an empty row's space above them. A photo anywhere makes every row the photo height.
-  const rows = Math.max(...posts.map((p) => p.candidates.length)) + 1;
-  const photos = posts.some((p) => p.candidates.some((c) => c.photo));
-
   return h('main', { class: 'screen' },
     mockBanner(ctx),
     h('h1', {}, post.title),
     topLine(ctx, h('p', { class: 'progress' }, `Post ${b.step + 1} of ${posts.length}`)),
     h('p', { class: 'help', testid: 'ballot-hint' }, `Tap one name, then ${last || b.fromReview ? 'Review' : 'Next'}.`),
-    h('div', { role: 'radiogroup', 'aria-label': post.title, class: photos ? 'cards has-photos' : 'cards', style: `--rows: ${rows}` }, cards),
+    h('div', { role: 'radiogroup', 'aria-label': post.title, ...reserved(posts), class: `cards ${reserved(posts).class}` }, cards),
     h('div', { class: 'row' },
       h('button', { class: 'btn', type: 'button', testid: 'back', disabled: b.step === 0, onclick: () => { b.step -= 1; rerender(); } }, 'Back'),
       h('button', { class: 'btn big', type: 'button', testid: 'next', disabled: !chosen, onclick: () => {
@@ -64,8 +67,10 @@ export function reviewScreen(ctx) {
   return h('main', { class: 'screen' },
     mockBanner(ctx),
     h('h1', {}, 'Check Your Choices'),
-    topLine(ctx, h('p', { class: 'help' }, 'Tap a row to change it.')),
-    h('ul', { class: 'review' }, posts.map((p, i) =>
+    // Laid out line for line like a post's ballot, so Cast My Vote lands exactly where Next was.
+    topLine(ctx, h('p', { class: 'progress' }, 'Last step')),
+    h('p', { class: 'help' }, 'Tap a row to change it.'),
+    h('ul', { ...reserved(posts), class: `review ${reserved(posts).class}` }, posts.map((p, i) =>
       h('li', {}, h('button', { class: 'btn row-btn', type: 'button', testid: `review-${p.id}`, onclick: () => {
         b.step = i; b.fromReview = true; go({ name: 'ballot' });
       } }, h('span', {}, `${p.title} → `), h('strong', {}, name(p)))))),

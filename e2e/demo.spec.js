@@ -248,3 +248,22 @@ test('Back and Next stay in the same place on every post, one row below the long
   }
   for (const t of tops) expect(Math.abs(t - tops[0])).toBeLessThanOrEqual(1);
 });
+
+test('Cast My Vote sits exactly where Next sits on the ballot', async ({ page }) => {
+  await startDemo(page);
+  await tid(page, 'officer-unlock').click();
+  await tid(page, 'pin-ok').click();
+  let next;
+  for (const post of POSTS) {
+    next = await tid(page, 'next').boundingBox();
+    await tid(page, `candidate-${post}c1`).click();
+    await tid(page, 'next').click();
+  }
+  await expect(page.getByRole('heading', { name: 'Check Your Choices' })).toBeVisible();
+  const cast = await tid(page, 'cast').boundingBox();
+  expect(Math.abs(cast.y - next.y)).toBeLessThanOrEqual(1);
+  // and changing a choice from the review screen brings Next back to the same place
+  await tid(page, 'review-p3').click();
+  const again = await tid(page, 'next').boundingBox();
+  expect(Math.abs(again.y - next.y)).toBeLessThanOrEqual(1);
+});
