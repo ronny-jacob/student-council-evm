@@ -69,7 +69,7 @@ Install on every device the day before (see `docs/officer-guide.md`). Run `docs/
 
 The service worker serves files from its cache first, so a redeploy does not reach devices by itself.
 
-1. Bump the cache name in `public/sw.js` (currently `evm-v9`; change it to `evm-v10`, and so on).
+1. Bump the cache name in `public/sw.js` (currently `evm-v10`; change it to `evm-v11`, and so on).
 2. Rebuild and redeploy.
 3. On each device, while online, open the app twice.
 

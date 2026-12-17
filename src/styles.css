@@ -13,6 +13,9 @@
   font-size: 18px;
 }
 * { box-sizing: border-box; }
+/* no zoom at all: no double-tap zoom (a quick second tap on a name or button would otherwise enlarge the page) and no
+   pinch zoom. Scrolling still works. The viewport tag in index.html says the same for browsers that ignore this. */
+html { touch-action: pan-x pan-y; }
 body { margin: 0; overflow-x: clip; background: var(--page); color: var(--fg); line-height: 1.4; }
 /* the laptop pages (counting station, Create Election) sit on a light grey page with white cards */
 body:has(.screen.surface, .counting, .create):not(:has(.demo-stage)) { background: var(--page-grey); }

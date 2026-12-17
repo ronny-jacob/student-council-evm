@@ -570,3 +570,12 @@ test('a pressed Declare Final Result stays a darker green', async ({ browser }) 
   await page.mouse.up();
   await ctx.close();
 });
+
+// No zoom at all: a voter tapping a name twice, or pinching by accident, must not find the ballot suddenly enlarged.
+test('the page cannot be zoomed by double tap or pinch', async ({ page }) => {
+  await page.goto('/');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
+  const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
+  expect(viewport).toContain('maximum-scale=1.0');
+  expect(viewport).toContain('user-scalable=no');
+});
