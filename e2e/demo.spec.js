@@ -226,3 +226,25 @@ test('the demo Officer Menu has its close PIN filled in and can close the poll',
   await expect(tid(page, 'result-qr')).toBeVisible();
   await expect(tid(page, 'demo-narration')).toContainText('At the counting table this QR code is scanned in seconds.');
 });
+
+// The demo's posts have 3, 3, 2 and 3 names, so X = 3. Back and Next sit just below row X + 1 on every post:
+// in the same place each time, with one empty row's space under the longest list.
+test('Back and Next stay in the same place on every post, one row below the longest list', async ({ page }) => {
+  await startDemo(page);
+  await tid(page, 'officer-unlock').click();
+  await tid(page, 'pin-ok').click();
+  const tops = [];
+  for (const post of POSTS) {
+    const names = page.locator('[role="radiogroup"] .candidate');
+    const count = await names.count();
+    const first = await names.first().boundingBox();
+    const last = await names.last().boundingBox();
+    const next = await tid(page, 'next').boundingBox();
+    tops.push(Math.round(next.y));
+    const row = first.height + 12;
+    if (count === 3) expect(next.y - (last.y + last.height)).toBeGreaterThanOrEqual(row);
+    await tid(page, `candidate-${post}c1`).click();
+    await tid(page, 'next').click();
+  }
+  for (const t of tops) expect(Math.abs(t - tops[0])).toBeLessThanOrEqual(1);
+});

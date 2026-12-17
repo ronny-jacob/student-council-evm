@@ -30,12 +30,17 @@ export function ballotScreen(ctx) {
       h('span', { class: 'cname' }, c.name),
     ));
 
+  // Back and Next sit just below row X + 1 on every post (X = the most names on any post), so they stay in one place
+  // and always have an empty row's space above them. A photo anywhere makes every row the photo height.
+  const rows = Math.max(...posts.map((p) => p.candidates.length)) + 1;
+  const photos = posts.some((p) => p.candidates.some((c) => c.photo));
+
   return h('main', { class: 'screen' },
     mockBanner(ctx),
     h('h1', {}, post.title),
     topLine(ctx, h('p', { class: 'progress' }, `Post ${b.step + 1} of ${posts.length}`)),
     h('p', { class: 'help', testid: 'ballot-hint' }, `Tap one name, then ${last || b.fromReview ? 'Review' : 'Next'}.`),
-    h('div', { role: 'radiogroup', 'aria-label': post.title, class: 'cards' }, cards),
+    h('div', { role: 'radiogroup', 'aria-label': post.title, class: photos ? 'cards has-photos' : 'cards', style: `--rows: ${rows}` }, cards),
     h('div', { class: 'row' },
       h('button', { class: 'btn', type: 'button', testid: 'back', disabled: b.step === 0, onclick: () => { b.step -= 1; rerender(); } }, 'Back'),
       h('button', { class: 'btn big', type: 'button', testid: 'next', disabled: !chosen, onclick: () => {
