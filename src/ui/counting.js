@@ -1,7 +1,7 @@
 // Counting station controller: loads the election, collects booth results, shows live results.
 // The tally (and expected session codes) are persisted after every change.
 
-import { h, setChildren, warnIcon, statusTag } from './dom.js';
+import { h, setChildren, warnIcon, statusTag, versionLine } from './dom.js';
 import { showSnack, clearSnack } from './snackbar.js';
 import { configLoader } from './config-loader.js';
 import { addForm } from './counting-screens/add.js';
@@ -437,6 +437,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       loaderBox,
       workArea,
       controls,
+      versionLine(),
     ),
   );
   renderControls();

@@ -1,4 +1,4 @@
-import { h, warnIcon, statusTag, codePanel } from '../dom.js';
+import { h, warnIcon, statusTag, codePanel, versionLine } from '../dom.js';
 import { pinPad } from '../pin-pad.js';
 import { tallyTable } from './tally.js';
 
@@ -138,6 +138,7 @@ export function menuScreen(ctx) {
         }, onCancel: () => go({ name: 'menu' }) }) }, 'Change Unlock PIN'),
     h('button', { class: 'btn big danger-text', type: 'button', testid: 'close-poll', onclick: () => go({ name: 'confirm-close' }) }, warnIcon(), 'Close Poll'),
     h('button', { class: 'btn', type: 'button', testid: 'menu-back', onclick: leave }, 'Back'),
+    versionLine(),
   );
 }
 

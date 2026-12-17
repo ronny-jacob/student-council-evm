@@ -71,7 +71,8 @@ body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:
 .idle strong { font-size: 1.3rem; font-weight: 500; color: var(--primary); }
 .progress { color: var(--muted); font-weight: 500; font-size: 0.9rem; }
 .ballot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ballot-top > p { margin: 0; }
+.ballot-top { gap: 8px; }
+.ballot-top > p { margin: 0; white-space: nowrap; }
 .btn.officer-cancel { width: auto; flex: none; min-height: 44px; padding: 8px 14px; font-size: 0.95rem; }
 .cards { display: flex; flex-direction: column; gap: 12px; }
 /* both ballot screens reserve --rows rows (set per election), so Back, Next and Cast My Vote below stay put */
@@ -87,8 +88,11 @@ body .btn.danger-text:active:not(:disabled), body .tool.danger-text:active:not(:
 .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
 [aria-checked="true"] > .radio { border-color: var(--primary); }
 [aria-checked="true"] > .radio::after { background: var(--primary); }
-.review { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.row-btn { text-align: left; justify-content: space-between; gap: 8px; background: #fff; border-color: var(--outline); color: var(--fg); }
+.review { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+/* a review row is exactly one name card high, so the list fits the space the ballot saves */
+.btn.review-row { min-height: var(--row); padding: 6px 14px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; background: #fff; border-color: var(--outline); color: var(--fg); }
+.review-post { font-size: 0.85rem; line-height: 1.2; font-weight: 400; color: var(--muted); }
+.review-name { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
 .pin-pad { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .pin-label { font-weight: 500; font-size: 1.2rem; }
 .pin-dots { font-size: 2rem; letter-spacing: 0.3em; min-height: 2.4rem; }
@@ -129,6 +133,7 @@ tr.winner td { background: var(--primary-container); color: var(--primary); font
 .check { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--outline); border-radius: 4px; cursor: pointer; background: #fff; }
 .check input { width: 32px; height: 32px; min-height: 0; flex: none; margin: 0; }
 .help { color: var(--muted); font-size: 0.9rem; }
+.version { color: var(--muted); font-size: 0.8rem; margin: 8px 0 0; }
 .invalid { background: var(--danger); color: #fff; font-size: 3rem; font-weight: 700; letter-spacing: 0.2em; text-align: center; padding: 16px; border-radius: 4px; }
 .missing { border-color: var(--danger); }
 .print-only { display: none !important; }

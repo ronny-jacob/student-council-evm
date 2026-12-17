@@ -1,4 +1,4 @@
-import { h, setChildren } from './dom.js';
+import { h, setChildren, versionLine } from './dom.js';
 import { clearSnack } from './snackbar.js';
 
 // First screen on a device with no stored role. Resolves with 'demo' or 'real'.
@@ -12,6 +12,7 @@ export function showWelcome(root) {
         h('button', { class: 'btn big', type: 'button', testid: 'welcome-demo', onclick: () => resolve('demo') }, 'I Want to See How It Works'),
         h('button', { class: 'btn', type: 'button', testid: 'welcome-real', onclick: () => resolve('real') }, "I'm Running the Real Election"),
         h('p', { class: 'muted' }, 'Works without internet once opened.'),
+        versionLine(),
       ),
     );
   });

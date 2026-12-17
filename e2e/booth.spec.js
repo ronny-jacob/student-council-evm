@@ -577,3 +577,32 @@ test('a vote that fails to save says so, counts nothing and makes no beep', asyn
   await page.reload();
   await expect(tid(page, 'ballots-cast')).toHaveText('1');
 });
+
+// With long names ("General Secretary Candidate A") the review list must still fit the space the ballot saves,
+// so Cast My Vote lands exactly where Next was. At 320 px (the narrowest phones) that name is too long for one line,
+// so its review row wraps and Cast My Vote may only move down, never up or over a row.
+for (const width of [320, 360, 390]) {
+  test(`with long names Cast My Vote sits where Next was, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await setupBooth(page);
+    await tid(page, 'officer-unlock').click();
+    await enterPin(page, '1234');
+    // measured from the top of the page, so scrolling while tapping does not count
+    const pageTop = (id) => tid(page, id).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const tops = [];
+    for (const post of POSTS) {
+      tops.push(await pageTop('next'));
+      await tid(page, `candidate-${post}1`).click();
+      await tid(page, 'next').click();
+    }
+    const cast = await pageTop('cast');
+    for (const t of tops) expect(Math.abs(t - tops[0])).toBeLessThanOrEqual(1);
+    if (width >= 360) expect(Math.abs(cast - tops[0])).toBeLessThanOrEqual(1);
+    else expect(cast).toBeGreaterThanOrEqual(tops[0] - 1);
+    const lastRow = await tid(page, 'review-treas').evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+    expect(cast).toBeGreaterThanOrEqual(lastRow + 12 - 1);
+    // each row shows the post, then the chosen name
+    await expect(tid(page, 'review-gensec')).toContainText('General Secretary');
+    await expect(tid(page, 'review-gensec')).toContainText('General Secretary Candidate A');
+  });
+}

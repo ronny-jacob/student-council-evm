@@ -1,3 +1,5 @@
+import { versionLabel } from '../version.js';
+
 // Tiny DOM helper: h('button', { class: 'big', testid: 'x', onclick }, 'Label', child)
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -26,6 +28,11 @@ export function setChildren(el, ...children) {
   el.replaceChildren();
   append(el, children);
   return el;
+}
+
+// A small grey "Version N" line, so every device can be checked at a glance.
+export function versionLine() {
+  return h('p', { class: 'version no-print', testid: 'app-version' }, versionLabel());
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

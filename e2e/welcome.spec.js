@@ -34,3 +34,21 @@ test('a device with a stored role skips the welcome page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Counting Station' })).toBeVisible();
   await expect(tid(page, 'welcome-demo')).toHaveCount(0);
 });
+
+// Every device shows which version it runs, so on the dry run all devices can be checked at a glance.
+test('the version is shown on the welcome page, the officer menu and the counting screen', async ({ page }) => {
+  const { VERSION } = await import('../src/version.js');
+  const label = `Version ${VERSION}`;
+  await page.goto('/');
+  await expect(page.getByTestId('app-version')).toHaveText(label);
+
+  await page.getByTestId('welcome-demo').click();
+  await page.getByTestId('officer-menu').click();
+  await page.getByTestId('pin-ok').click();
+  await expect(page.getByRole('heading', { name: 'Officer Menu' })).toBeVisible();
+  await expect(page.getByTestId('app-version')).toHaveText(label);
+  await page.getByTestId('close-poll').click();
+  await page.getByTestId('confirm-close').click();
+  await page.getByTestId('demo-to-counting').click();
+  await expect(page.getByTestId('app-version')).toHaveText(label);
+});

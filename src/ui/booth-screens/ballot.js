@@ -7,10 +7,11 @@ function topLine(ctx, note) {
     h('button', { class: 'btn small officer-cancel', type: 'button', testid: 'cancel-ballot', onclick: ctx.cancelFlow }, 'Officer: Cancel Ballot'));
 }
 
-// Both ballot screens reserve the same space for their list: X + 1 rows, X = the most names on any post (a photo
-// anywhere makes every row the photo height). So Back and Next, and later Cast My Vote, sit in one place throughout.
+// Both ballot screens reserve the same space for their list: X + 1 rows (X = the most names on any post), or one row
+// per post if there are more posts than that, so the review list always fits. A photo anywhere makes every row the
+// photo height. So Back and Next, and later Cast My Vote, sit in one place throughout.
 function reserved(posts) {
-  const rows = Math.max(...posts.map((p) => p.candidates.length)) + 1;
+  const rows = Math.max(Math.max(...posts.map((p) => p.candidates.length)) + 1, posts.length);
   const photos = posts.some((p) => p.candidates.some((c) => c.photo));
   return { class: photos ? 'reserve has-photos' : 'reserve', style: `--rows: ${rows}` };
 }
@@ -71,9 +72,10 @@ export function reviewScreen(ctx) {
     topLine(ctx, h('p', { class: 'progress' }, 'Last step')),
     h('p', { class: 'help' }, 'Tap a row to change it.'),
     h('ul', { ...reserved(posts), class: `review ${reserved(posts).class}` }, posts.map((p, i) =>
-      h('li', {}, h('button', { class: 'btn row-btn', type: 'button', testid: `review-${p.id}`, onclick: () => {
+      // One row per post, the same height as a name card: the post small above, the chosen name below.
+      h('li', {}, h('button', { class: 'btn review-row', type: 'button', testid: `review-${p.id}`, onclick: () => {
         b.step = i; b.fromReview = true; go({ name: 'ballot' });
-      } }, h('span', {}, `${p.title} → `), h('strong', {}, name(p)))))),
+      } }, h('span', { class: 'review-post' }, p.title), h('strong', { class: 'review-name' }, name(p)))))),
     cast,
   );
 }
