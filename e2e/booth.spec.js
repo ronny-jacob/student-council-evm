@@ -612,3 +612,37 @@ test('the mock poll screen shows the version', async ({ page }) => {
   await setupBooth(page);
   await expect(tid(page, 'app-version')).toHaveText(`Version ${VERSION}`);
 });
+
+// A phone's sound output can die while still reporting itself as "running" (another app or the system took the
+// sound, or it stalled after a long idle). Pressing the power button used to be the only cure. Every vote must beep
+// on sound opened by that vote's own Cast tap, so a dead one is never reused.
+test('a vote still beeps when the phone silently lost its sound output', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__tones = [];
+    window.__ctxs = [];
+    class StallingAudioContext {
+      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; this.dead = false; window.__ctxs.push(this); }
+      resume() { return Promise.resolve(); }
+      close() { this.state = 'closed'; return Promise.resolve(); }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }; }
+      createOscillator() {
+        const osc = { type: '', frequency: { value: 0 }, connect() {}, stop() {} };
+        osc.start = () => window.__tones.push(this.dead ? 'silent' : 'heard');
+        return osc;
+      }
+    }
+    window.AudioContext = StallingAudioContext;
+    window.webkitAudioContext = StallingAudioContext;
+  });
+  await setupBooth(page);
+  await castOne(page);
+  await expect.poll(() => page.evaluate(() => window.__tones)).toEqual(['heard']);
+
+  // The output dies but still says "running".
+  await page.evaluate(() => window.__ctxs.forEach((c) => { c.dead = true; }));
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByText('MOCK POLL: test votes only')).toBeVisible({ timeout: 10_000 });
+    await castOne(page);
+  }
+  await expect.poll(() => page.evaluate(() => window.__tones)).toEqual(['heard', 'heard', 'heard']);
+});

@@ -2,9 +2,10 @@
 // was saved and says nothing about who it was for. Made with Web Audio, so there is no sound file and it works offline.
 //
 // Phones only allow sound that starts from a tap, so readyBeep() is called during the Cast tap (before anything is
-// awaited) and beep() plays once the vote is saved. Phones put the sound to sleep when the screen goes off or the app
-// is left idle ("suspended", or "interrupted" on iPhones), so every Cast tap wakes it, and beep() waits until it is
-// awake before playing. Where sound is unavailable it does nothing.
+// awaited) and beep() plays once the vote is saved. Every Cast tap opens the sound afresh and closes the last vote's:
+// a phone's sound output can die while still reporting "running" (another app or the system took the sound, or it
+// stalled after a long idle), and reusing it then stayed silent until the power button was pressed. A fresh one may
+// still start asleep, so beep() waits until it is awake before playing. Where sound is unavailable it does nothing.
 
 const FREQUENCY = 1000; // Hz
 const LENGTH = 1.2; // seconds
@@ -19,7 +20,9 @@ export function readyBeep() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    if (!ctx || ctx.state === 'closed') ctx = new Ctx();
+    const last = ctx;
+    ctx = new Ctx();
+    closeLater(last);
     if (ctx.state !== 'running') {
       const timeout = new Promise((ok) => setTimeout(ok, WAKE_WAIT_MS));
       waking = Promise.race([Promise.resolve(ctx.resume()).catch(() => {}), timeout]);
@@ -27,6 +30,14 @@ export function readyBeep() {
   } catch {
     ctx = null;
   }
+}
+
+// Close the last vote's sound once its beep has had time to finish (phones allow only a few open at once).
+function closeLater(old) {
+  if (!old) return;
+  setTimeout(() => {
+    try { Promise.resolve(old.close?.()).catch(() => {}); } catch { /* already gone */ }
+  }, (LENGTH + LEAD_IN) * 1000 + 500);
 }
 
 export async function beep() {
