@@ -1,5 +1,6 @@
 import { h } from '../dom.js';
 import { startScanner } from '../../qr.js';
+import { readySound } from '../beep.js';
 
 // The "add a result" form. Calls ctx.submit(...) / ctx.submitScanned(text); never touches the tally itself.
 // With camera: false (the demo) the Scan QR button is left out.
@@ -48,6 +49,7 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
   }
 
   async function startScan() {
+    readySound(); // during the tap, so the ding can play once the code is read
     if (!ctx.checkCode(expected.value)) return;
     manualBox.hidden = true;
     scanBox.hidden = false;
@@ -74,6 +76,7 @@ export function addForm(config, configId, ctx, { camera = true } = {}) {
   }
 
   function submitManual() {
+    readySound();
     ctx.submitManual({
       ...header(),
       session: manualSession.value,

@@ -385,3 +385,40 @@ test('a missing session code does not hide a half-typed manual form', async ({ p
   await expect(tid(page, 'add-booth')).toHaveValue('2');
   await expect(tid(page, 'add-booth')).toBeVisible();
 });
+
+// The counting table hears a ding when a booth's QR code is read and its result is added, and nothing when the
+// result is refused, so the officer can look away from the screen while holding up the next phone.
+test('a scanned result that is added dings; a refused one does not', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__tones = [];
+    class FakeAudioContext {
+      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; }
+      resume() { return Promise.resolve(); }
+      close() { return Promise.resolve(); }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+      createOscillator() {
+        const osc = { type: '', frequency: { value: 0 }, connect() {}, stop() {} };
+        osc.start = () => window.__tones.push(osc.frequency.value);
+        return osc;
+      }
+    }
+    window.AudioContext = FakeAudioContext;
+    window.webkitAudioContext = FakeAudioContext;
+  });
+  await openCounting(page);
+  const result = await makeResult({ booth: 1, sessionCode: 'K7P-42Q' });
+
+  await typeCode(page, 'K7P-42Q');
+  await page.evaluate(() => window.__evmTestScan('not a booth result')); // a damaged code: refused
+  await addOutcome(page);
+  await expect(tid(page, 'snack')).not.toContainText('Added');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__tones)).toEqual([]);
+
+  await typeCode(page, 'K7P-42Q');
+  await scan(page, result);
+  await expect(tid(page, 'snack')).toContainText('Added booth 1 unit 1');
+  await expect.poll(() => page.evaluate(() => window.__tones.length)).toBeGreaterThan(0);
+  const tones = await page.evaluate(() => window.__tones);
+  expect(tones.every((f) => f !== 1000)).toBe(true); // not the booth's vote beep
+});

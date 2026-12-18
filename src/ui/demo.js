@@ -9,6 +9,7 @@ import { mountCounting } from './counting.js';
 import { DemoEngine } from '../demo/engine.js';
 import { DEMO_PINS } from '../demo/sample.js';
 import { buildResult } from '../result.js';
+import { readySound } from './beep.js';
 
 const SAY = {
   start: 'The officer checks this booth starts at zero, then writes this session code on the session sheet.',
@@ -136,12 +137,12 @@ export async function mountDemo(root, { onLeave }) {
     state.step = 'counting';
     await countingScreen();
   });
-  const handover = () => act(async () => {
+  const handover = () => { readySound(); return act(async () => {
     const result = await buildResult(await engine.store.get('booth'));
     if (ended) return;
     await current.submitResult(result, engine.sheetCodes[1]);
     showMessage();
-  });
+  }); };
   const cheat = () => act(async () => {
     unmountCurrent();
     const result = await engine.cheat();

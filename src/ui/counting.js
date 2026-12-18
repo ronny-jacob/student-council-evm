@@ -3,6 +3,7 @@
 
 import { h, setChildren, warnIcon, statusTag, versionLine } from './dom.js';
 import { showSnack, clearSnack } from './snackbar.js';
+import { ding } from './beep.js';
 import { configLoader } from './config-loader.js';
 import { addForm } from './counting-screens/add.js';
 import { boothList, resultsView } from './counting-screens/results.js';
@@ -362,6 +363,7 @@ export async function mountCounting(root, store, { onLeave = () => {}, demo = nu
       warn(out.reason === 'unit-clash' ? CLASH_MESSAGE(result) : MISMATCH_MESSAGE(result));
     } else {
       ok(`Added booth ${result.booth} unit ${result.unit}.`);
+      ding();
     }
     form.clearManual();
     refresh();

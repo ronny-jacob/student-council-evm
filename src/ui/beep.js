@@ -1,7 +1,9 @@
-// The "vote recorded" beep, like a real EVM's: one tone, the same for every vote, so it tells the officer a vote
-// was saved and says nothing about who it was for. Made with Web Audio, so there is no sound file and it works offline.
+// The app's two sounds, made with Web Audio, so there is no sound file and it works offline:
+// - the booth's "vote recorded" beep, like a real EVM's: one tone, the same for every vote, so it tells the officer a
+//   vote was saved and says nothing about who it was for;
+// - the counting table's ding when a booth's result is added, a higher bell-like note that fades.
 //
-// Phones only allow sound that starts from a tap, so readyBeep() is called during the Cast tap (before anything is
+// Phones only allow sound that starts from a tap, so readySound() is called during the Cast tap (before anything is
 // awaited) and beep() plays once the vote is saved. Every Cast tap opens the sound afresh and closes the last vote's:
 // a phone's sound output can die while still reporting "running" (another app or the system took the sound, or it
 // stalled after a long idle), and reusing it then stayed silent until the power button was pressed. A fresh one may
@@ -16,7 +18,7 @@ const WAKE_WAIT_MS = 1500; // give up waiting for the sound to wake after this l
 let ctx = null;
 let waking = Promise.resolve();
 
-export function readyBeep() {
+export function readySound() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
@@ -60,5 +62,33 @@ export async function beep() {
     osc.stop(t + LENGTH);
   } catch {
     // No sound is better than a broken booth.
+  }
+}
+
+const DING_FREQUENCY = 1568; // Hz, a high G: clearly not the booth's beep
+const DING_LENGTH = 0.9; // seconds
+
+// The counting table's ding. Readied by the Scan QR (or Add This Result) tap; on a laptop that has been tapped before,
+// it can also open its own sound.
+export async function ding() {
+  if (!ctx) readySound();
+  if (!ctx) return;
+  await waking;
+  try {
+    const t = ctx.currentTime + LEAD_IN;
+    const gain = ctx.createGain();
+    // A bell: quick strike, then a fade.
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(VOLUME, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + DING_LENGTH);
+    gain.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = DING_FREQUENCY;
+    osc.connect(gain);
+    osc.start(t);
+    osc.stop(t + DING_LENGTH);
+  } catch {
+    // No sound is better than a broken count.
   }
 }
